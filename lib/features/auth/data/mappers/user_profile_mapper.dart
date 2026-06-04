@@ -36,3 +36,4 @@ class UserProfileMapper {
     throw ArgumentError('Unsupported date value: $value');
   }
 }
+

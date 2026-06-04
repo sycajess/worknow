@@ -6,3 +6,4 @@ import '../../domain/models/app_user_role.dart';
 final onboardingSelectedRoleProvider = StateProvider<AppUserRole?>(
   (ref) => null,
 );
+

@@ -12,12 +12,14 @@ class JobPostingRequiredFieldsSection extends StatelessWidget {
     required this.schedule,
     required this.location,
     required this.description,
+    required this.requiredSkills,
     required this.onTitleChanged,
     required this.onRoleChanged,
     required this.onPayChanged,
     required this.onScheduleChanged,
     required this.onLocationChanged,
     required this.onDescriptionChanged,
+    required this.onRequiredSkillsChanged,
     super.key,
   });
 
@@ -27,69 +29,126 @@ class JobPostingRequiredFieldsSection extends StatelessWidget {
   final String schedule;
   final String location;
   final String description;
+  final String requiredSkills;
   final ValueChanged<String> onTitleChanged;
   final ValueChanged<String> onRoleChanged;
   final ValueChanged<String> onPayChanged;
   final ValueChanged<String> onScheduleChanged;
   final ValueChanged<String> onLocationChanged;
   final ValueChanged<String> onDescriptionChanged;
+  final ValueChanged<String> onRequiredSkillsChanged;
 
   @override
   Widget build(BuildContext context) {
-    return JobPostingSectionCard(
-      title: 'Job details',
-      child: Column(
-        children: [
-          JobPostingTextField(
-            label: 'Job title',
-            initialValue: title,
-            onChanged: onTitleChanged,
-            validator: (v) =>
-                JobPostingFormValidators.requiredField(v, label: 'Job title'),
+    return Column(
+      children: [
+        JobPostingSectionCard(
+          title: 'Role & title',
+          icon: Icons.work_rounded,
+          child: Column(
+            children: [
+              JobPostingTextField(
+                label: 'Job title',
+                prefixIcon: Icons.badge_outlined,
+                initialValue: title,
+                onChanged: onTitleChanged,
+                hintText: 'e.g. Lead Barista, Line Cook',
+                validator: (v) => JobPostingFormValidators.requiredField(
+                  v,
+                  label: 'Job title',
+                ),
+              ),
+              const SizedBox(height: 12),
+              JobPostingTextField(
+                label: 'Role',
+                prefixIcon: Icons.person_outline_rounded,
+                initialValue: role,
+                onChanged: onRoleChanged,
+                hintText: 'e.g. Barista, Server, Host',
+                validator: (v) =>
+                    JobPostingFormValidators.requiredField(v, label: 'Role'),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          JobPostingTextField(
-            label: 'Role',
-            initialValue: role,
-            onChanged: onRoleChanged,
-            validator: (v) =>
-                JobPostingFormValidators.requiredField(v, label: 'Role'),
+        ),
+        const SizedBox(height: 12),
+        JobPostingSectionCard(
+          title: 'Pay & schedule',
+          icon: Icons.payments_rounded,
+          child: Column(
+            children: [
+              JobPostingTextField(
+                label: 'Pay',
+                prefixIcon: Icons.attach_money_rounded,
+                initialValue: pay,
+                onChanged: onPayChanged,
+                hintText: r'e.g. $24/hr or $4,500/month',
+                validator: (v) =>
+                    JobPostingFormValidators.requiredField(v, label: 'Pay'),
+              ),
+              const SizedBox(height: 12),
+              JobPostingTextField(
+                label: 'Schedule',
+                prefixIcon: Icons.schedule_rounded,
+                initialValue: schedule,
+                onChanged: onScheduleChanged,
+                hintText: 'e.g. Fri–Sun • 8am–4pm',
+                validator: (v) =>
+                    JobPostingFormValidators.requiredField(v, label: 'Schedule'),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          JobPostingTextField(
-            label: 'Pay',
-            initialValue: pay,
-            onChanged: onPayChanged,
-            validator: (v) =>
-                JobPostingFormValidators.requiredField(v, label: 'Pay'),
+        ),
+        const SizedBox(height: 12),
+        JobPostingSectionCard(
+          title: 'Location & details',
+          icon: Icons.location_on_rounded,
+          child: Column(
+            children: [
+              JobPostingTextField(
+                label: 'Location',
+                prefixIcon: Icons.place_outlined,
+                initialValue: location,
+                onChanged: onLocationChanged,
+                hintText: 'City, neighborhood, or lat/lng',
+                validator: (v) =>
+                    JobPostingFormValidators.requiredField(v, label: 'Location'),
+              ),
+              const SizedBox(height: 12),
+              JobPostingTextField(
+                label: 'Description',
+                prefixIcon: Icons.description_outlined,
+                initialValue: description,
+                onChanged: onDescriptionChanged,
+                maxLines: 4,
+                hintText: 'Culture, perks, vibe at your venue…',
+                validator: (v) => JobPostingFormValidators.requiredField(
+                  v,
+                  label: 'Description',
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          JobPostingTextField(
-            label: 'Schedule',
-            initialValue: schedule,
-            onChanged: onScheduleChanged,
-            validator: (v) =>
-                JobPostingFormValidators.requiredField(v, label: 'Schedule'),
+        ),
+        const SizedBox(height: 12),
+        JobPostingSectionCard(
+          title: 'Skills',
+          icon: Icons.star_rounded,
+          subtitle: 'Separate skills with commas.',
+          child: JobPostingTextField(
+            label: 'Required skills',
+            prefixIcon: Icons.psychology_alt_outlined,
+            initialValue: requiredSkills,
+            onChanged: onRequiredSkillsChanged,
+            hintText: 'e.g. Customer service, Barista, POS',
+            maxLines: 2,
+            validator: (v) => JobPostingFormValidators.requiredField(
+              v,
+              label: 'Required skills',
+            ),
           ),
-          const SizedBox(height: 10),
-          JobPostingTextField(
-            label: 'Location',
-            initialValue: location,
-            onChanged: onLocationChanged,
-            validator: (v) =>
-                JobPostingFormValidators.requiredField(v, label: 'Location'),
-          ),
-          const SizedBox(height: 10),
-          JobPostingTextField(
-            label: 'Description',
-            initialValue: description,
-            onChanged: onDescriptionChanged,
-            maxLines: 3,
-            validator: (v) =>
-                JobPostingFormValidators.requiredField(v, label: 'Description'),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

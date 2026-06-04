@@ -15,3 +15,4 @@ class EmployerProfileFormValidators {
     return ok ? null : 'Enter a valid email.';
   }
 }
+

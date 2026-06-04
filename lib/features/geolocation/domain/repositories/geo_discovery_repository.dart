@@ -19,3 +19,4 @@ abstract class GeoDiscoveryRepository {
     int limit = 50,
   });
 }
+

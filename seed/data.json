@@ -1,0 +1,313 @@
+{
+  "_comment": "WorkNow discover seed: 2 employers (US tech + UK hospitality), 6 active jobs with photos & geo, 2 demo workers. Run: node seed/seed.js from repo root. Login: see README (password 12345678).",
+  "users": [
+    {
+      "uid": "seed_worker_us_001",
+      "email": "alex.morgan@example.com",
+      "displayName": "Alex Morgan",
+      "role": "worker",
+      "verified": true,
+      "accountStatus": "active",
+      "createdAt": "2026-04-05T09:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    },
+    {
+      "uid": "seed_worker_uk_001",
+      "email": "priya.sharma@example.co.uk",
+      "displayName": "Priya Sharma",
+      "role": "worker",
+      "verified": true,
+      "accountStatus": "active",
+      "createdAt": "2026-04-08T11:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    },
+    {
+      "uid": "seed_employer_us_001",
+      "email": "talent@meridiantechlabs.com",
+      "displayName": "Jordan Ellis",
+      "role": "employer",
+      "verified": true,
+      "accountStatus": "active",
+      "createdAt": "2026-03-01T08:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    },
+    {
+      "uid": "seed_employer_uk_001",
+      "email": "people@boroughandbean.co.uk",
+      "displayName": "Amelia Hart",
+      "role": "employer",
+      "verified": true,
+      "accountStatus": "active",
+      "createdAt": "2026-03-10T09:30:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    }
+  ],
+  "worker_profiles": [
+    {
+      "uid": "seed_worker_us_001",
+      "firstName": "Alex",
+      "middleName": "",
+      "lastName": "Morgan",
+      "name": "Alex Morgan",
+      "roleInterests": ["Software Developer", "Frontend Developer", "Product Designer"],
+      "skills": ["TypeScript", "React", "Node.js", "UI Design", "Git"],
+      "availability": "weekdays",
+      "location": "Brooklyn, NY, USA",
+      "photoUrl": "__UPLOAD_PHOTO_worker_us__",
+      "videoUrl": null,
+      "sector": "technology",
+      "visaStatus": "citizen",
+      "createdAt": "2026-04-05T09:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z",
+      "isReadyNow": true,
+      "activatedAt": "2026-05-14T08:00:00.000Z",
+      "expiresAt": null,
+      "documents": []
+    },
+    {
+      "uid": "seed_worker_uk_001",
+      "firstName": "Priya",
+      "middleName": "",
+      "lastName": "Sharma",
+      "name": "Priya Sharma",
+      "roleInterests": ["Barista", "Waiter / Waitress", "Retail Assistant"],
+      "skills": ["Espresso", "Latte Art", "Customer Service", "POS", "Food Hygiene Level 2"],
+      "availability": "weekends",
+      "location": "Camden, London, UK",
+      "photoUrl": "__UPLOAD_PHOTO_worker_uk__",
+      "videoUrl": null,
+      "sector": "hospitality",
+      "visaStatus": "authorized",
+      "createdAt": "2026-04-08T11:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z",
+      "isReadyNow": false,
+      "activatedAt": null,
+      "expiresAt": null,
+      "documents": []
+    }
+  ],
+  "worker_geo_points": [
+    {
+      "entityId": "seed_worker_us_001",
+      "ownerUid": "seed_worker_us_001",
+      "lat": 40.6782,
+      "lng": -73.9442,
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    },
+    {
+      "entityId": "seed_worker_uk_001",
+      "ownerUid": "seed_worker_uk_001",
+      "lat": 51.5392,
+      "lng": -0.1426,
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    }
+  ],
+  "employer_profiles": [
+    {
+      "uid": "seed_employer_us_001",
+      "companyName": "Meridian Tech Labs",
+      "location": "Austin, TX, USA · NYC hub",
+      "contactName": "Jordan Ellis",
+      "contactEmail": "jordan.ellis@meridiantechlabs.com",
+      "contactPhone": "+1 512 555 0198",
+      "description": "Meridian Tech Labs builds workforce and scheduling SaaS for US employers. Series B, 180 employees, hybrid-first with hubs in Austin and Manhattan. We hire quickly for product engineering, platform, and design.",
+      "logoUrl": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&q=80",
+      "website": "https://meridiantechlabs.example.com",
+      "industry": "Software / SaaS",
+      "companySize": "100-250",
+      "createdAt": "2026-03-01T08:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z",
+      "documents": [
+        {
+          "url": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1200&q=80",
+          "name": "Austin HQ lobby.jpg",
+          "sizeBytes": 248000,
+          "uploadedAtMs": 1714521600000
+        }
+      ]
+    },
+    {
+      "uid": "seed_employer_uk_001",
+      "companyName": "Borough & Bean Collective",
+      "location": "Shoreditch, London, UK",
+      "contactName": "Amelia Hart",
+      "contactEmail": "amelia.hart@boroughandbean.co.uk",
+      "contactPhone": "+44 20 7946 0312",
+      "description": "Independent specialty coffee and all-day dining group with four London sites (Shoreditch, Covent Garden, Camden, Bermondsey). Living wage employer, in-house barista academy, and seasonal British menus.",
+      "logoUrl": "https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=400&q=80",
+      "website": "https://boroughandbean.co.uk",
+      "industry": "Hospitality / Food & Beverage",
+      "companySize": "50-100",
+      "createdAt": "2026-03-10T09:30:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z",
+      "documents": [
+        {
+          "url": "https://images.unsplash.com/photo-1501339847302-acfcbeebe5e3?w=1200&q=80",
+          "name": "Shoreditch flagship counter.jpg",
+          "sizeBytes": 312000,
+          "uploadedAtMs": 1714608000000
+        }
+      ]
+    }
+  ],
+  "job_postings": [
+    {
+      "id": "seed_job_us_001",
+      "employerUid": "seed_employer_us_001",
+      "title": "Senior Software Developer (TypeScript)",
+      "role": "Software Developer",
+      "sector": "technology",
+      "pay": "$115,000 - $135,000 per year + equity",
+      "schedule": "Mon - Fri, hybrid (3 days Austin office)",
+      "location": "Austin, TX, USA",
+      "description": "Own features on our scheduling core: React + Node services, Postgres, and Firebase integrations. You will mentor juniors, lead technical design reviews, and ship weekly. Benefits: medical, 401(k) match, 25 days PTO.",
+      "requiredSkills": "TypeScript, React, Node.js, PostgreSQL, system design, 5+ years",
+      "imageUrl": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900&q=80",
+      "employmentType": "full_time",
+      "experienceLevel": "senior",
+      "readyToHire": true,
+      "status": "active",
+      "createdAt": "2026-05-01T09:00:00.000Z",
+      "updatedAt": "2026-05-15T09:00:00.000Z"
+    },
+    {
+      "id": "seed_job_us_002",
+      "employerUid": "seed_employer_us_001",
+      "title": "DevOps Engineer (AWS / Kubernetes)",
+      "role": "DevOps Engineer",
+      "sector": "technology",
+      "pay": "$125,000 - $145,000 per year",
+      "schedule": "Mon - Fri, remote within US time zones",
+      "location": "Remote, USA",
+      "description": "Scale our multi-tenant platform on AWS EKS. Terraform, GitHub Actions, observability with Datadog, on-call rotation (paid). US work authorization required.",
+      "requiredSkills": "AWS, Kubernetes, Terraform, CI/CD, Linux, incident response",
+      "imageUrl": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=900&q=80",
+      "employmentType": "full_time",
+      "experienceLevel": "mid",
+      "readyToHire": true,
+      "status": "active",
+      "createdAt": "2026-05-03T10:00:00.000Z",
+      "updatedAt": "2026-05-15T09:30:00.000Z"
+    },
+    {
+      "id": "seed_job_us_003",
+      "employerUid": "seed_employer_us_001",
+      "title": "Product Designer (Mobile-first)",
+      "role": "Product Designer",
+      "sector": "software",
+      "pay": "$95,000 - $110,000 per year",
+      "schedule": "Tue - Sat flexible, NYC office 2 days/week",
+      "location": "Manhattan, NY, USA",
+      "description": "Design end-to-end flows for our worker mobile app. Figma, design systems, user research with real shift workers. Portfolio required.",
+      "requiredSkills": "Figma, mobile UX, design systems, user research, prototyping",
+      "imageUrl": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=900&q=80",
+      "employmentType": "full_time",
+      "experienceLevel": "mid",
+      "readyToHire": true,
+      "status": "active",
+      "createdAt": "2026-05-06T11:00:00.000Z",
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    },
+    {
+      "id": "seed_job_uk_001",
+      "employerUid": "seed_employer_uk_001",
+      "title": "Head Barista — Shoreditch Flagship",
+      "role": "Barista",
+      "sector": "hospitality",
+      "pay": "£14.50 per hour + tronc share (~£3-5/hr)",
+      "schedule": "Mon - Sun, 6:00am - 2:00pm shifts (4 days on)",
+      "location": "Shoreditch, London, UK",
+      "description": "Lead our morning programme: dial-in espresso, train junior baristas, and maintain EHO 5* standards. SCA skills preferred. Staff meals + coffee allowance.",
+      "requiredSkills": "Espresso, latte art, till systems, Food Hygiene Level 2, team leadership",
+      "imageUrl": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900&q=80",
+      "employmentType": "full_time",
+      "experienceLevel": "senior",
+      "readyToHire": true,
+      "status": "active",
+      "createdAt": "2026-05-02T08:00:00.000Z",
+      "updatedAt": "2026-05-15T08:00:00.000Z"
+    },
+    {
+      "id": "seed_job_uk_002",
+      "employerUid": "seed_employer_uk_001",
+      "title": "Sous Chef — Covent Garden",
+      "role": "Chef",
+      "sector": "hospitality",
+      "pay": "£32,000 - £36,000 per year",
+      "schedule": "Wed - Sun, 10:00am - 10:00pm",
+      "location": "Covent Garden, London, UK",
+      "description": "Run pass on busy brunch and dinner services. Modern British menu, open kitchen. Level 3 Food Safety essential.",
+      "requiredSkills": "Line cooking, prep, stock control, Level 3 Food Safety, brigade leadership",
+      "imageUrl": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900&q=80",
+      "employmentType": "full_time",
+      "experienceLevel": "mid",
+      "readyToHire": true,
+      "status": "active",
+      "createdAt": "2026-05-04T12:00:00.000Z",
+      "updatedAt": "2026-05-15T09:00:00.000Z"
+    },
+    {
+      "id": "seed_job_uk_003",
+      "employerUid": "seed_employer_uk_001",
+      "title": "Weekend Retail & Floor Host",
+      "role": "Retail Assistant",
+      "sector": "retail",
+      "pay": "£12.71 per hour (NLW) + Sunday premium",
+      "schedule": "Fri - Sun, 9:00am - 7:00pm",
+      "location": "Camden, London, UK",
+      "description": "Welcome guests, run the retail corner (beans, brew gear), and support FOH during peak weekend covers. Friendly, organised, happy on your feet.",
+      "requiredSkills": "Customer service, cash handling, product knowledge, upselling",
+      "imageUrl": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&q=80",
+      "employmentType": "part_time",
+      "experienceLevel": "entry",
+      "readyToHire": true,
+      "status": "active",
+      "createdAt": "2026-05-08T14:00:00.000Z",
+      "updatedAt": "2026-05-15T11:00:00.000Z"
+    }
+  ],
+  "job_geo_points": [
+    {
+      "entityId": "seed_job_us_001",
+      "ownerUid": "seed_employer_us_001",
+      "lat": 30.2672,
+      "lng": -97.7431,
+      "updatedAt": "2026-05-15T09:00:00.000Z"
+    },
+    {
+      "entityId": "seed_job_us_002",
+      "ownerUid": "seed_employer_us_001",
+      "lat": 39.8283,
+      "lng": -98.5795,
+      "updatedAt": "2026-05-15T09:30:00.000Z"
+    },
+    {
+      "entityId": "seed_job_us_003",
+      "ownerUid": "seed_employer_us_001",
+      "lat": 40.758,
+      "lng": -73.9855,
+      "updatedAt": "2026-05-15T10:00:00.000Z"
+    },
+    {
+      "entityId": "seed_job_uk_001",
+      "ownerUid": "seed_employer_uk_001",
+      "lat": 51.523,
+      "lng": -0.0777,
+      "updatedAt": "2026-05-15T08:00:00.000Z"
+    },
+    {
+      "entityId": "seed_job_uk_002",
+      "ownerUid": "seed_employer_uk_001",
+      "lat": 51.5115,
+      "lng": -0.1223,
+      "updatedAt": "2026-05-15T09:00:00.000Z"
+    },
+    {
+      "entityId": "seed_job_uk_003",
+      "ownerUid": "seed_employer_uk_001",
+      "lat": 51.5392,
+      "lng": -0.1426,
+      "updatedAt": "2026-05-15T11:00:00.000Z"
+    }
+  ]
+}

@@ -24,3 +24,4 @@ class DistanceLabelFormatter {
     return '${miles.round()} mi';
   }
 }
+

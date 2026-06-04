@@ -38,3 +38,4 @@ class GeoMath {
   static double _degToRad(double deg) => deg * (math.pi / 180.0);
   static double _hav(double rad) => (1 - math.cos(rad)) / 2;
 }
+

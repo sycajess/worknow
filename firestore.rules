@@ -2,8 +2,544 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasOnlyKeys(data, allowedKeys) {
+      return data.keys().hasOnly(allowedKeys);
+    }
+
+    function hasAllKeys(data, requiredKeys) {
+      return data.keys().hasAll(requiredKeys);
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function userRole(uid) {
+      return userDoc(uid).data.role;
+    }
+
+    function currentUserRole() {
+      return userRole(request.auth.uid);
+    }
+
+    function isWorker() {
+      return isSignedIn() && currentUserRole() == 'worker';
+    }
+
+    function isEmployer() {
+      return isSignedIn() && currentUserRole() == 'employer';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && currentUserRole() == 'admin';
+    }
+
+  // Use `request.auth.uid in participantUids` (not hasAny + `is list`) so
+  // array-contains list queries are provably secure — see Firestore rules-query docs.
+    function isParticipant(participantUids) {
+      return isSignedIn() && request.auth.uid in participantUids;
+    }
+
+    function conversationData(conversationId) {
+      return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
+    }
+
+    function isConversationDataMember(data) {
+      return isSignedIn() && (
+        request.auth.uid in data.participantUids ||
+        ('workerUid' in data && data.workerUid == request.auth.uid) ||
+        ('employerUid' in data && data.employerUid == request.auth.uid)
+      );
+    }
+
+    function isConversationMember(conversationId) {
+      return isConversationDataMember(conversationData(conversationId));
+    }
+
+    function isConversationParticipant() {
+      return isConversationDataMember(resource.data);
+    }
+
+    function isMatchParticipant(matchId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/matches/$(matchId)) &&
+        isParticipant(get(/databases/$(database)/documents/matches/$(matchId)).data.participantUids);
+    }
+
+    function hasEmployerWorkerAccess(employerUid, workerUid) {
+      return exists(
+        /databases/$(database)/documents/employer_worker_access/$(employerUid + '__' + workerUid)
+      );
+    }
+
+    function isAllowedVisaStatus(value) {
+      return value == null || value in ['authorized', 'needs_sponsorship', 'citizen'];
+    }
+
+    match /users/{uid} {
+      allow read: if isSelf(uid);
+      allow create: if isSelf(uid) &&
+        request.resource.data.uid == uid &&
+        request.resource.data.role in ['worker', 'employer'] &&
+        hasAllKeys(request.resource.data, ['uid', 'email', 'role']) &&
+        hasOnlyKeys(
+          request.resource.data,
+          ['uid', 'email', 'role', 'createdAt', 'updatedAt', 'fcmTokens', 'notificationPreferences', 'discoveryFilters', 'dashboardGuideWorkerCompleted', 'dashboardGuideEmployerCompleted']
+        );
+      allow update: if isSelf(uid) &&
+        request.resource.data.uid == uid &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.role in ['worker', 'employer'] &&
+        request.resource.data.uid == resource.data.uid &&
+        hasOnlyKeys(
+          request.resource.data,
+          ['uid', 'email', 'role', 'createdAt', 'updatedAt', 'fcmTokens', 'notificationPreferences', 'discoveryFilters', 'dashboardGuideWorkerCompleted', 'dashboardGuideEmployerCompleted']
+        );
+      allow delete: if false;
+    }
+
+    match /worker_profiles/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isSelf(uid) &&
+        isWorker() &&
+        request.resource.data.uid == uid &&
+        request.resource.data.uid is string &&
+        isAllowedVisaStatus(request.resource.data.visaStatus) &&
+        hasOnlyKeys(
+          request.resource.data,
+          [
+            'uid',
+            'name',
+            'firstName',
+            'middleName',
+            'lastName',
+            'roleInterests',
+            'skills',
+            'availability',
+            'location',
+            'photoUrl',
+            'videoUrl',
+            'createdAt',
+            'updatedAt',
+            'isReadyNow',
+            'activatedAt',
+            'expiresAt',
+            'sector',
+            'visaStatus',
+            'documents',
+            'showcasePhotoUrls',
+            'showcaseVideoUrls'
+          ]
+        );
+      allow update: if isSelf(uid) &&
+        isWorker() &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.uid == uid &&
+        isAllowedVisaStatus(request.resource.data.visaStatus) &&
+        hasOnlyKeys(
+          request.resource.data,
+          [
+            'uid',
+            'name',
+            'firstName',
+            'middleName',
+            'lastName',
+            'roleInterests',
+            'skills',
+            'availability',
+            'location',
+            'photoUrl',
+            'videoUrl',
+            'createdAt',
+            'updatedAt',
+            'isReadyNow',
+            'activatedAt',
+            'expiresAt',
+            'sector',
+            'visaStatus',
+            'documents',
+            'showcasePhotoUrls',
+            'showcaseVideoUrls'
+          ]
+        );
+      allow delete: if false;
+    }
+
+    match /worker_private_profiles/{uid} {
+      allow read: if isSelf(uid) ||
+        isAdmin() ||
+        (isEmployer() && hasEmployerWorkerAccess(request.auth.uid, uid));
+      allow create, update: if isSelf(uid) && isWorker();
+      allow delete: if false;
+    }
+
+    match /employer_billing/{uid} {
+      allow read: if isSelf(uid) && (isEmployer() || isAdmin());
+      allow write: if false;
+    }
+
+    match /presence/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isSelf(uid) &&
+        request.resource.data.uid == uid &&
+        hasOnlyKeys(request.resource.data, ['uid', 'lastSeenAt']);
+      allow delete: if false;
+    }
+
+    match /employer_profiles/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isSelf(uid) &&
+        isEmployer() &&
+        request.resource.data.uid == uid &&
+        hasOnlyKeys(
+          request.resource.data,
+          [
+            'uid',
+            'companyName',
+            'location',
+            'description',
+            'contactName',
+            'contactEmail',
+            'contactPhone',
+            'createdAt',
+            'updatedAt',
+            'documents',
+            'logoUrl',
+            'showcasePhotoUrls',
+            'showcaseVideoUrls'
+          ]
+        );
+      allow update: if isSelf(uid) &&
+        isEmployer() &&
+        request.resource.data.uid == uid &&
+        hasOnlyKeys(
+          request.resource.data,
+          [
+            'uid',
+            'companyName',
+            'location',
+            'description',
+            'contactName',
+            'contactEmail',
+            'contactPhone',
+            'createdAt',
+            'updatedAt',
+            'documents',
+            'logoUrl',
+            'showcasePhotoUrls',
+            'showcaseVideoUrls'
+          ]
+        );
+      allow delete: if false;
+    }
+
+    match /job_postings/{jobId} {
+      allow read: if isSignedIn();
+      allow create: if isEmployer() &&
+        request.resource.data.employerUid == request.auth.uid &&
+        request.resource.data.status in ['active', 'archived'];
+      allow update: if isEmployer() &&
+        resource.data.employerUid == request.auth.uid &&
+        request.resource.data.employerUid == resource.data.employerUid &&
+        request.resource.data.status in ['active', 'archived'];
+      allow delete: if isEmployer() &&
+        resource.data.employerUid == request.auth.uid;
+    }
+
+    match /job_geo_points/{pointId} {
+      allow read: if isSignedIn();
+      allow create, update: if isEmployer() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.lat is number &&
+        request.resource.data.lng is number;
+      allow delete: if isEmployer() &&
+        resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /worker_geo_points/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isSelf(uid) &&
+        isWorker() &&
+        request.resource.data.lat is number &&
+        request.resource.data.lng is number;
+      allow delete: if false;
+    }
+
+    // Precomputed swipe deck: client may read items + request backend rebuild on parent doc.
+    match /swipe_feed/{userId} {
+      allow read: if isSelf(userId);
+      allow create, update: if isSelf(userId);
+      allow delete: if false;
+
+      match /items/{itemId} {
+        allow read: if isSelf(userId);
+        allow write: if false;
+      }
+    }
+
+    match /swipe_actions/{swipeActionId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.actorUid == request.auth.uid &&
+        request.resource.data.targetUid is string &&
+        request.resource.data.actorRole in ['worker', 'employer'] &&
+        request.resource.data.targetRole in ['worker', 'employer'] &&
+        request.resource.data.actorRole == currentUserRole() &&
+        request.resource.data.action in ['like', 'pass'];
+      // Allow reads for idempotency checks inside create transactions (doc may not exist yet).
+      allow read: if isSignedIn() && (
+        resource == null ||
+        resource.data.actorUid == request.auth.uid ||
+        resource.data.targetUid == request.auth.uid
+      );
+      allow update: if false;
+      allow delete: if isSignedIn() &&
+        resource.data.actorUid == request.auth.uid;
+    }
+
+    match /matches/{matchId} {
+      // Allow get on missing docs (client polls before Cloud Function creates match).
+      allow read: if isSignedIn() && (
+        resource == null ||
+        isParticipant(resource.data.participantUids) ||
+        resource.data.employerUid == request.auth.uid ||
+        resource.data.workerUid == request.auth.uid
+      );
+      allow write: if false;
+    }
+
+    match /conversations/{conversationId} {
+      // List query: .where('participantUids', arrayContains: request.auth.uid)
+      allow read: if isSignedIn() && (
+        resource == null ||
+        isParticipant(resource.data.participantUids) ||
+        ('workerUid' in resource.data &&
+          resource.data.workerUid == request.auth.uid) ||
+        ('employerUid' in resource.data &&
+          resource.data.employerUid == request.auth.uid)
+      );
+      allow create: if isSignedIn() &&
+        hasAllKeys(request.resource.data, ['matchId', 'participantUids']) &&
+        isParticipant(request.resource.data.participantUids) &&
+        request.resource.data.participantUids.size() == 2 &&
+        request.resource.data.matchId is string &&
+        isMatchParticipant(request.resource.data.matchId) &&
+        request.resource.data.workerUid is string &&
+        request.resource.data.employerUid is string;
+      allow update: if isConversationParticipant() &&
+        request.resource.data.participantUids == resource.data.participantUids &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'updatedAt',
+          'lastMessageAt',
+          'lastMessageType',
+          'lastMessageText',
+          'lastMessageSenderUid',
+          'readMarkers',
+          'schedule'
+        ]);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isConversationMember(conversationId);
+        allow create: if isConversationMember(conversationId) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.conversationId == conversationId &&
+          request.resource.data.type in ['text', 'image', 'document'];
+        allow update, delete: if false;
+      }
+    }
+
+    match /schedule_proposals/{proposalId} {
+      allow read: if isMatchParticipant(resource.data.matchId);
+      allow create: if isSignedIn() &&
+        request.resource.data.matchId is string &&
+        isMatchParticipant(request.resource.data.matchId) &&
+        request.resource.data.proposerUid == request.auth.uid &&
+        request.resource.data.status in ['pending', 'countered'];
+      allow update: if isSignedIn() &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.conversationId == resource.data.conversationId &&
+        isMatchParticipant(resource.data.matchId) &&
+        request.resource.data.lastResponderUid == request.auth.uid &&
+        request.resource.data.status in ['accepted', 'declined', 'countered'];
+      allow delete: if false;
+    }
+
+    match /schedule_appointments/{appointmentId} {
+      allow read: if isMatchParticipant(resource.data.matchId);
+      allow create: if false;
+      allow update: if isSignedIn() &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.conversationId == resource.data.conversationId &&
+        request.resource.data.proposalId == resource.data.proposalId &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.status in ['confirmed', 'rescheduled', 'completed', 'canceled'] &&
+        request.resource.data.matchId is string &&
+        isMatchParticipant(request.resource.data.matchId);
+      allow delete: if false;
+    }
+
+    match /ratings/{ratingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.raterUid == request.auth.uid;
+      allow update: if isSignedIn() &&
+        request.resource.data.raterUid == request.auth.uid &&
+        request.resource.data.raterUid == resource.data.raterUid &&
+        request.resource.data.rateeUid == resource.data.rateeUid &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.appointmentId == resource.data.appointmentId &&
+        request.resource.data.jobId == resource.data.jobId &&
+        request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'score',
+          'reviewText',
+          'moderation',
+          'audit',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /notification_events/{eventId} {
+      allow read: if isSignedIn() &&
+        (resource.data.targetUid == request.auth.uid ||
+         (resource.data.targetUids is list &&
+          resource.data.targetUids.hasAny([request.auth.uid])));
+      allow write: if false;
+    }
+
+    match /users/{uid}/in_app_notifications/{notificationId} {
+      allow read: if isSelf(uid);
+      allow update: if isSelf(uid) &&
+        request.resource.data.diff(resource.data).changedKeys().hasOnly(['read', 'readAt']) &&
+        request.resource.data.read is bool;
+      allow create, delete: if false;
+    }
+
+    function isVideoCallParticipant() {
+      return isSignedIn() && (
+        request.auth.uid == resource.data.callerUid ||
+        request.auth.uid == resource.data.calleeUid ||
+        request.auth.uid in resource.data.participantUids
+      );
+    }
+
+    match /video_call_sessions/{callId} {
+      // List: .where(participantUids, arrayContains: uid).where(conversationId, ...)
+      allow read: if isVideoCallParticipant();
+      allow create: if isSignedIn() &&
+        request.resource.data.matchId is string &&
+        request.resource.data.conversationId is string &&
+        request.resource.data.callerUid == request.auth.uid &&
+        request.resource.data.calleeUid is string &&
+        request.resource.data.callerUid != request.resource.data.calleeUid &&
+        request.resource.data.participantUids is list &&
+        request.resource.data.participantUids.size() == 2 &&
+        request.auth.uid in request.resource.data.participantUids &&
+        request.resource.data.calleeUid in request.resource.data.participantUids &&
+        request.resource.data.status == 'ringing' &&
+        isMatchParticipant(request.resource.data.matchId);
+      allow update: if isVideoCallParticipant() &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.conversationId == resource.data.conversationId &&
+        request.resource.data.callerUid == resource.data.callerUid &&
+        request.resource.data.calleeUid == resource.data.calleeUid &&
+        request.resource.data.participantUids == resource.data.participantUids &&
+        (
+          request.resource.data.status in ['active', 'declined', 'ended', 'missed']
+        );
+      allow delete: if false;
+    }
+
+    match /work_contracts/{contractId} {
+      allow read: if isSignedIn() &&
+        (resource.data.workerUid == request.auth.uid ||
+         resource.data.employerUid == request.auth.uid);
+      allow create: if isEmployer() &&
+        request.resource.data.employerUid == request.auth.uid &&
+        request.resource.data.workerUid is string &&
+        request.resource.data.matchId is string &&
+        request.resource.data.jobId is string &&
+        request.resource.data.conversationId is string &&
+        request.resource.data.status == 'pending' &&
+        isMatchParticipant(request.resource.data.matchId);
+      allow update: if isSignedIn() &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.jobId == resource.data.jobId &&
+        request.resource.data.conversationId == resource.data.conversationId &&
+        request.resource.data.employerUid == resource.data.employerUid &&
+        request.resource.data.workerUid == resource.data.workerUid &&
+        isMatchParticipant(resource.data.matchId) &&
+        (
+          (request.auth.uid == resource.data.workerUid &&
+           request.resource.data.status in ['accepted', 'rejected', 'needs_revision']) ||
+          (request.auth.uid == resource.data.employerUid &&
+           request.resource.data.status in ['pending', 'accepted', 'rejected', 'needs_revision'])
+        );
+      allow delete: if false;
+    }
+
+    match /shift_logs/{shiftId} {
+      allow read: if isSignedIn() &&
+        (resource.data.workerUid == request.auth.uid ||
+         resource.data.employerUid == request.auth.uid);
+      allow create: if isEmployer() &&
+        request.resource.data.employerUid == request.auth.uid &&
+        request.resource.data.workerUid is string &&
+        request.resource.data.matchId is string &&
+        request.resource.data.contractId is string &&
+        request.resource.data.shiftStatus == 'started' &&
+        request.resource.data.paymentStatus == 'not_paid' &&
+        isMatchParticipant(request.resource.data.matchId);
+      allow update: if isEmployer() &&
+        resource.data.employerUid == request.auth.uid &&
+        request.resource.data.matchId == resource.data.matchId &&
+        request.resource.data.contractId == resource.data.contractId &&
+        request.resource.data.workerUid == resource.data.workerUid &&
+        request.resource.data.employerUid == resource.data.employerUid &&
+        request.resource.data.shiftStatus in ['started', 'completed'] &&
+        request.resource.data.paymentStatus in ['not_paid', 'processing', 'paid'] &&
+        isMatchParticipant(resource.data.matchId);
+      allow delete: if false;
+    }
+
+    match /analytics_events/{eventId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.actorUid == request.auth.uid &&
+        request.resource.data.eventType in [
+          'swipe_left',
+          'swipe_right',
+          'chat_opened',
+          'schedule_created',
+          'shift_completed'
+        ];
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /employer_worker_access/{accessId} {
+      allow read: if isSignedIn() &&
+        (resource.data.employerUid == request.auth.uid ||
+         resource.data.workerUid == request.auth.uid ||
+         isAdmin());
+      allow write: if false;
+    }
+
+    match /config/job_taxonomy {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
     match /{document=**} {
-      allow read, write: if false;
+      allow read, write: if isAdmin();
     }
   }
 }

@@ -23,3 +23,4 @@ class DefaultJobPostingService implements JobPostingService {
         status: JobPostingStatus.active,
       );
 }
+

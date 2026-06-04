@@ -9,3 +9,4 @@ class NearbyJobItem {
   final double distanceKm;
   final String distanceLabel;
 }
+

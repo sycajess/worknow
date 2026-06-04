@@ -45,17 +45,17 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyAet1RqRDDORaeFtfIvaegusSbCqRjVkLA',
-    appId: '1:354259919198:web:afaacb8a64e5c5f2ecefcf',
+    appId: '1:354259919198:web:0b55ec8f91d1e1d9ecefcf',
     messagingSenderId: '354259919198',
     projectId: 'worknow-3af75',
     authDomain: 'worknow-3af75.firebaseapp.com',
     storageBucket: 'worknow-3af75.firebasestorage.app',
-    measurementId: 'G-RPWKR2VXHC',
+    measurementId: 'G-K8D39SKTDE',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBXVL4I7y3HBiNRz4mpevvo8iA23r8srZ8',
-    appId: '1:354259919198:android:2e63df3fa215cffdecefcf',
+    appId: '1:354259919198:android:b0beb4306f4e6a53ecefcf',
     messagingSenderId: '354259919198',
     projectId: 'worknow-3af75',
     storageBucket: 'worknow-3af75.firebasestorage.app',
@@ -63,12 +63,12 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDprYKBT19fhyrI29jkwqn2lvpcT3nKp6g',
-    appId: '1:354259919198:ios:5c2750230e7f97a4ecefcf',
+    appId: '1:354259919198:ios:63fbefbcd527e381ecefcf',
     messagingSenderId: '354259919198',
     projectId: 'worknow-3af75',
     storageBucket: 'worknow-3af75.firebasestorage.app',
-    iosClientId: '354259919198-gannul3mjvom8dfg5036fvk3bftgkoh7.apps.googleusercontent.com',
-    iosBundleId: 'com.example.worknow',
+    iosClientId: '354259919198-1m02ohe8ngk3vi4uokljcof395mkdsal.apps.googleusercontent.com',
+    iosBundleId: 'com.worknow.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
@@ -80,4 +80,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'worknow-3af75.firebasestorage.app',
     measurementId: 'G-K8D39SKTDE',
   );
+
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/errors/user_safe_error.dart';
 import '../providers/job_posting_providers.dart';
 
 class JobPostingDetailPage extends ConsumerWidget {
@@ -31,7 +32,16 @@ class JobPostingDetailPage extends ConsumerWidget {
       ),
       body: postingAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Unable to load posting: $error')),
+        error: (error, stackTrace) => Center(
+          child: Text(
+            userSafeErrorMessage(
+              fallbackMessage: 'Unable to load posting right now.',
+              context: 'job_posting_detail_load',
+              error: error,
+              stackTrace: stackTrace,
+            ),
+          ),
+        ),
         data: (posting) {
           if (posting == null) {
             return const Center(child: Text('Posting not found.'));
@@ -65,3 +75,4 @@ class JobPostingDetailPage extends ConsumerWidget {
     );
   }
 }
+

@@ -1,0 +1,26 @@
+{
+  "scripts": {
+    "seed": "node seed/seed.js",
+    "seed:gcloud": "node seed/seed.js --gcloud-user",
+    "seed:firestore": "node seed/seed.js --skip-auth",
+    "seed:firestore:gcloud": "node seed/seed.js --gcloud-user --skip-auth",
+    "storage:apply-cors": "node scripts/apply-storage-cors.js",
+    "storage:apply-cors:gcloud": "node scripts/apply-storage-cors.js --gcloud-user",
+    "seed:match": "node seed/create-match.js",
+    "seed:match:gcloud": "node seed/create-match.js --gcloud-user",
+    "seed:verify-chat": "node seed/verify-chat.js",
+    "seed:verify-chat:gcloud": "node seed/verify-chat.js --gcloud-user",
+    "seed:sync-match": "node seed/sync-match-participants.js",
+    "seed:sync-match:gcloud": "node seed/sync-match-participants.js",
+    "unseed": "node seed/unseed.js",
+    "unseed:gcloud": "node seed/unseed.js --gcloud-user",
+    "unseed:dry-run": "node seed/unseed.js --gcloud-user --dry-run",
+    "unseed:firestore": "node seed/unseed.js --skip-auth",
+    "unseed:firestore:gcloud": "node seed/unseed.js --gcloud-user --skip-auth"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^7.11.6",
+    "@google-cloud/storage": "^7.16.0",
+    "firebase-admin": "^13.8.0"
+  }
+}

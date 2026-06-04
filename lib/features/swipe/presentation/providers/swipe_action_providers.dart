@@ -6,3 +6,4 @@ import '../../data/swipe_action_repository.dart';
 final swipeActionRepositoryProvider = Provider<SwipeActionRepository>(
   (ref) => SwipeActionRepository(ref.watch(firebaseFirestoreProvider)),
 );
+

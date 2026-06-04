@@ -94,3 +94,4 @@ class FirebaseGeoDiscoveryRepository implements GeoDiscoveryRepository {
     return DateTime.now();
   }
 }
+

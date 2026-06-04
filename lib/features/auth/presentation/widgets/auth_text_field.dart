@@ -8,6 +8,7 @@ class AuthTextField extends StatelessWidget {
     this.validator,
     this.keyboardType,
     this.obscureText = false,
+    this.prefixIcon,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class AuthTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
   final bool obscureText;
+  final IconData? prefixIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -25,10 +27,11 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       keyboardType: keyboardType,
       obscureText: obscureText,
+      style: Theme.of(context).textTheme.bodyMedium,
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
-        border: const OutlineInputBorder(),
+        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 18),
       ),
     );
   }

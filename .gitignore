@@ -1,3 +1,7 @@
+# Dependencies and build outputs
+node_modules/
+android/build/
+
 # Miscellaneous
 *.class
 *.log
@@ -43,3 +47,47 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local environment and secrets
+lib/core/config/agora_local_secrets.dart
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+key.properties
+android/key.properties
+ios/Runner/Secrets.xcconfig
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Firebase/CLI local artifacts
+firebase-debug.log
+firebase-debug.*.log
+.firebaserc.local
+
+# Service account and credential files
+*serviceAccount*.json
+service-account*.json
+credentials*.json
+secrets*.json
+auth_lookup_verify.json
+
+# OS/editor noise
+Thumbs.db
+Desktop.ini
+.vscode/
+
+# Cursor / Banani MCP local artifacts (tokens, design dumps)
+banani_mcp_response.json
+*_mcp_response.json
+mcp.json
+.cursor/mcp.json
+mcps/
+
+# Ignore markdown docs except README
+*.md
+!README.md
+!**/README.md

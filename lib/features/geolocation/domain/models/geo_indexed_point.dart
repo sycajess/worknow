@@ -13,3 +13,4 @@ class GeoIndexedPoint {
   final AppGeoPoint point;
   final DateTime updatedAt;
 }
+

@@ -1,0 +1,18 @@
+{
+  "_readme": "Full discover demo seed lives in seed/data.json — run: npm run seed (after gcloud auth application-default login). That script creates 2 employers, 6 jobs with images + geo, 2 workers, and Auth users. This file is a minimal manual-import reference only.",
+  "see_also": "seed/README.md",
+  "employers_summary": [
+    {
+      "uid": "seed_employer_us_001",
+      "company": "Meridian Tech Labs",
+      "region": "US",
+      "jobs": ["seed_job_us_001", "seed_job_us_002", "seed_job_us_003"]
+    },
+    {
+      "uid": "seed_employer_uk_001",
+      "company": "Borough & Bean Collective",
+      "region": "UK",
+      "jobs": ["seed_job_uk_001", "seed_job_uk_002", "seed_job_uk_003"]
+    }
+  ]
+}

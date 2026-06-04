@@ -1,7 +1,10 @@
 class WorkerProfileFormState {
   const WorkerProfileFormState({
     required this.hasExistingProfile,
-    required this.name,
+    required this.hasOnboardingPrefill,
+    required this.firstName,
+    required this.middleName,
+    required this.lastName,
     required this.roleInterestsInput,
     required this.skillsInput,
     required this.availability,
@@ -13,12 +16,20 @@ class WorkerProfileFormState {
     required this.photoUploadProgress,
     required this.videoUploadProgress,
     required this.mediaErrorMessage,
+    this.sector,
+    this.visaStatus,
+    this.documents = const <Map<String, dynamic>>[],
+    this.isUploadingDocument = false,
+    this.documentUploadProgress = 0,
   });
 
   factory WorkerProfileFormState.initial() {
     return const WorkerProfileFormState(
       hasExistingProfile: false,
-      name: '',
+      hasOnboardingPrefill: false,
+      firstName: '',
+      middleName: '',
+      lastName: '',
       roleInterestsInput: '',
       skillsInput: '',
       availability: '',
@@ -30,11 +41,19 @@ class WorkerProfileFormState {
       photoUploadProgress: 0,
       videoUploadProgress: 0,
       mediaErrorMessage: null,
+      sector: null,
+      visaStatus: null,
+      documents: <Map<String, dynamic>>[],
+      isUploadingDocument: false,
+      documentUploadProgress: 0,
     );
   }
 
   final bool hasExistingProfile;
-  final String name;
+  final bool hasOnboardingPrefill;
+  final String firstName;
+  final String middleName;
+  final String lastName;
   final String roleInterestsInput;
   final String skillsInput;
   final String availability;
@@ -46,34 +65,34 @@ class WorkerProfileFormState {
   final double photoUploadProgress;
   final double videoUploadProgress;
   final String? mediaErrorMessage;
+  final String? sector;
+  final String? visaStatus;
+  final List<Map<String, dynamic>> documents;
+  final bool isUploadingDocument;
+  final double documentUploadProgress;
 
   bool get hasRequiredFields {
-    return name.trim().isNotEmpty &&
+    return firstName.trim().isNotEmpty &&
+        lastName.trim().isNotEmpty &&
         roleInterestsInput.trim().isNotEmpty &&
         skillsInput.trim().isNotEmpty &&
         availability.trim().isNotEmpty &&
         location.trim().isNotEmpty;
   }
 
-  int get completenessScore {
-    var score = 0;
-    if (name.trim().isNotEmpty) score += 20;
-    if (roleInterestsInput.trim().isNotEmpty) score += 20;
-    if (skillsInput.trim().isNotEmpty) score += 20;
-    if (availability.trim().isNotEmpty) score += 15;
-    if (location.trim().isNotEmpty) score += 15;
-    if (photoUrl.trim().isNotEmpty) score += 5;
-    if (videoUrl.trim().isNotEmpty) score += 5;
-    return score;
-  }
-
   bool get canSubmit {
-    return hasRequiredFields && !isUploadingPhoto && !isUploadingVideo;
+    return hasRequiredFields &&
+        !isUploadingPhoto &&
+        !isUploadingVideo &&
+        !isUploadingDocument;
   }
 
   WorkerProfileFormState copyWith({
     bool? hasExistingProfile,
-    String? name,
+    bool? hasOnboardingPrefill,
+    String? firstName,
+    String? middleName,
+    String? lastName,
     String? roleInterestsInput,
     String? skillsInput,
     String? availability,
@@ -85,11 +104,22 @@ class WorkerProfileFormState {
     double? photoUploadProgress,
     double? videoUploadProgress,
     String? mediaErrorMessage,
+    String? sector,
+    String? visaStatus,
+    List<Map<String, dynamic>>? documents,
+    bool? isUploadingDocument,
+    double? documentUploadProgress,
     bool clearMediaErrorMessage = false,
+    bool clearSector = false,
+    bool clearVisaStatus = false,
   }) {
     return WorkerProfileFormState(
       hasExistingProfile: hasExistingProfile ?? this.hasExistingProfile,
-      name: name ?? this.name,
+      hasOnboardingPrefill:
+          hasOnboardingPrefill ?? this.hasOnboardingPrefill,
+      firstName: firstName ?? this.firstName,
+      middleName: middleName ?? this.middleName,
+      lastName: lastName ?? this.lastName,
       roleInterestsInput: roleInterestsInput ?? this.roleInterestsInput,
       skillsInput: skillsInput ?? this.skillsInput,
       availability: availability ?? this.availability,
@@ -103,6 +133,12 @@ class WorkerProfileFormState {
       mediaErrorMessage: clearMediaErrorMessage
           ? null
           : (mediaErrorMessage ?? this.mediaErrorMessage),
+      sector: clearSector ? null : (sector ?? this.sector),
+      visaStatus: clearVisaStatus ? null : (visaStatus ?? this.visaStatus),
+      documents: documents ?? this.documents,
+      isUploadingDocument: isUploadingDocument ?? this.isUploadingDocument,
+      documentUploadProgress:
+          documentUploadProgress ?? this.documentUploadProgress,
     );
   }
 }

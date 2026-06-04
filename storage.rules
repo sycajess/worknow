@@ -5,6 +5,137 @@ rules_version = '2';
 //    /databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin;
 service firebase.storage {
   match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isChatParticipant(conversationId) {
+      return isSignedIn()
+        && firestore.get(
+          /databases/(default)/documents/conversations/$(conversationId)
+        ).data.participantUids.hasAny([request.auth.uid]);
+    }
+
+    function isAllowedChatAttachment() {
+      return request.resource.size <= 15 * 1024 * 1024
+        && request.resource.name.matches('.*\\.(pdf|png|jpg|jpeg)$');
+    }
+
+    function hasEmployerWorkerAccess(employerUid, workerUid) {
+      return firestore.get(
+        /databases/(default)/documents/employer_worker_access/$(employerUid + '__' + workerUid)
+      ).data != null;
+    }
+
+    function isAllowedProfileDocument(fileName) {
+      return request.resource.size <= 15 * 1024 * 1024
+        && fileName.matches('.*\\.(pdf|doc|docx|png|jpg|jpeg|txt)$');
+    }
+
+    // Web uploads sometimes omit or mislabel contentType; fileName + size still gate abuse.
+    function isAllowedImageContentType() {
+      return request.resource.contentType == null
+        || request.resource.contentType == ''
+        || request.resource.contentType.matches('image/.*')
+        || request.resource.contentType == 'application/octet-stream';
+    }
+
+    function isAllowedProfilePhoto(fileName) {
+      return request.resource.size <= 10 * 1024 * 1024
+        && fileName.matches('.*\\.(png|jpg|jpeg|webp)$')
+        && isAllowedImageContentType();
+    }
+
+    function isAllowedProfileVideo(fileName) {
+      return request.resource.size <= 25 * 1024 * 1024
+        && fileName.matches('.*\\.(mp4|mov)$')
+        && (
+          request.resource.contentType == null
+          || request.resource.contentType.matches('video/.*')
+          || request.resource.contentType == 'application/octet-stream'
+        );
+    }
+
+    match /chat_attachments/{conversationId}/{fileName} {
+      allow read: if isChatParticipant(conversationId);
+      allow write: if isChatParticipant(conversationId) && isAllowedChatAttachment();
+    }
+
+    match /worker_private_docs/{workerUid}/{fileName} {
+      allow read: if isSignedIn() &&
+        (request.auth.uid == workerUid ||
+         hasEmployerWorkerAccess(request.auth.uid, workerUid));
+      allow write: if isSignedIn() && request.auth.uid == workerUid;
+    }
+
+    // Worker profile photos (Discover / profile avatar upload).
+    match /worker_profiles/{workerUid}/photos/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == workerUid
+        && isAllowedProfilePhoto(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == workerUid;
+    }
+
+    match /worker_profiles/{workerUid}/videos/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == workerUid
+        && isAllowedProfileVideo(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == workerUid;
+    }
+
+    match /worker_profiles/{workerUid}/documents/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == workerUid
+        && isAllowedProfileDocument(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == workerUid;
+    }
+
+    // Employer company documents used by employer profile form.
+    match /employer_profiles/{employerUid}/documents/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() &&
+        request.auth.uid == employerUid &&
+        isAllowedProfileDocument(fileName);
+    }
+
+    // Employer company logo (job card fallback image).
+    match /employer_profiles/{employerUid}/logo/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == employerUid
+        && isAllowedProfilePhoto(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == employerUid;
+    }
+
+    // Employer venue gallery (company profile showcase photos).
+    match /employer_profiles/{employerUid}/photos/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == employerUid
+        && isAllowedProfilePhoto(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == employerUid;
+    }
+
+    match /employer_profiles/{employerUid}/videos/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == employerUid
+        && isAllowedProfileVideo(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == employerUid;
+    }
+
+    // Per-job cover image on job postings.
+    match /job_postings/{employerUid}/jobs/{jobId}/images/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && request.auth.uid == employerUid
+        && isAllowedProfilePhoto(fileName);
+      allow delete: if isSignedIn() && request.auth.uid == employerUid;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

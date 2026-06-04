@@ -1,6 +1,7 @@
 enum AppUserRole {
   worker,
-  employer;
+  employer,
+  admin;
 
   static AppUserRole fromValue(String value) {
     switch (value) {
@@ -8,6 +9,8 @@ enum AppUserRole {
         return AppUserRole.worker;
       case 'employer':
         return AppUserRole.employer;
+      case 'admin':
+        return AppUserRole.admin;
       default:
         throw ArgumentError('Unsupported role value: $value');
     }

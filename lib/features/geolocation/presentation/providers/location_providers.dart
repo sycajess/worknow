@@ -15,11 +15,13 @@ final geolocatorPlatformProvider = Provider<GeolocatorPlatform>(
 );
 
 final locationCaptureControllerProvider =
-    AutoDisposeAsyncNotifierProvider<LocationCaptureController, LocationCaptureState>(
-  LocationCaptureController.new,
-);
+    AutoDisposeAsyncNotifierProvider<
+      LocationCaptureController,
+      LocationCaptureState
+    >(LocationCaptureController.new);
 
-class LocationCaptureController extends AutoDisposeAsyncNotifier<LocationCaptureState> {
+class LocationCaptureController
+    extends AutoDisposeAsyncNotifier<LocationCaptureState> {
   @override
   Future<LocationCaptureState> build() async {
     return _resolveCurrentState();
@@ -48,12 +50,28 @@ class LocationCaptureController extends AutoDisposeAsyncNotifier<LocationCapture
           message: 'You must be signed in to store location.',
         );
       }
-      await ref.read(geoDiscoveryRepositoryProvider).saveWorkerGeoPoint(
+      await ref
+          .read(geoDiscoveryRepositoryProvider)
+          .saveWorkerGeoPoint(
             workerUid: user.uid,
             point: current!.currentPoint!,
           );
       return current.copyWith(message: 'Worker geo point saved to Firestore.');
     });
+  }
+
+  void setManualLocation({
+    required double latitude,
+    required double longitude,
+  }) {
+    final current = state.valueOrNull ?? LocationCaptureState.initial();
+    state = AsyncData(
+      current.copyWith(
+        currentPoint: AppGeoPoint(latitude: latitude, longitude: longitude),
+        isLimitedDiscoveryMode: false,
+        message: 'Manual location set. Discovery will use these coordinates.',
+      ),
+    );
   }
 
   Future<void> findNearbyJobs({double radiusKm = 10}) async {
@@ -63,21 +81,24 @@ class LocationCaptureController extends AutoDisposeAsyncNotifier<LocationCapture
     }
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      final jobs = await ref.read(geoDiscoveryRepositoryProvider).findNearbyJobs(
-            center: current!.currentPoint!,
-            radiusKm: radiusKm,
-          );
-      final nearbyItems = jobs
-          .map((job) {
-            final distanceKm = GeoMath.distanceKm(current.currentPoint!, job.point);
-            return NearbyJobItem(
-              jobId: job.entityId,
-              distanceKm: distanceKm,
-              distanceLabel: DistanceLabelFormatter.toKm(distanceKm),
-            );
-          })
-          .toList(growable: false)
-        ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+      final jobs = await ref
+          .read(geoDiscoveryRepositoryProvider)
+          .findNearbyJobs(center: current!.currentPoint!, radiusKm: radiusKm);
+      final nearbyItems =
+          jobs
+              .map((job) {
+                final distanceKm = GeoMath.distanceKm(
+                  current.currentPoint!,
+                  job.point,
+                );
+                return NearbyJobItem(
+                  jobId: job.entityId,
+                  distanceKm: distanceKm,
+                  distanceLabel: DistanceLabelFormatter.toKm(distanceKm),
+                );
+              })
+              .toList(growable: false)
+            ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
       return current.copyWith(
         nearbyJobsCount: nearbyItems.length,
         nearbyJobs: nearbyItems,
@@ -99,7 +120,8 @@ class LocationCaptureController extends AutoDisposeAsyncNotifier<LocationCapture
         isLimitedDiscoveryMode: true,
         nearbyJobsCount: null,
         nearbyJobs: [],
-        message: 'Location service is turned off. Enable it for full discovery.',
+        message:
+            'Location service is turned off. Enable it for full discovery.',
       );
     }
 

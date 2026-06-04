@@ -28,3 +28,4 @@ class AuthFormValidators {
     return null;
   }
 }
+

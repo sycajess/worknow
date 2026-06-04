@@ -14,6 +14,7 @@ abstract class AuthRepository {
   Future<AuthUser> signUp({
     required String email,
     required String password,
+    String? displayName,
   });
 
   Future<AuthUser> signInWithGoogle();
@@ -24,3 +25,4 @@ abstract class AuthRepository {
 
   Future<UserProfile?> getUserProfile(String uid);
 }
+

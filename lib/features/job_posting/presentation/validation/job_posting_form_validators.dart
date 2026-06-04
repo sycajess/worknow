@@ -8,3 +8,4 @@ class JobPostingFormValidators {
     return null;
   }
 }
+

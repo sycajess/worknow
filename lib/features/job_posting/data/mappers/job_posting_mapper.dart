@@ -16,9 +16,12 @@ class JobPostingMapper {
       'schedule': posting.schedule,
       'location': posting.location,
       'description': posting.description,
+      'requiredSkills': posting.requiredSkills,
       'status': posting.status.value,
       'createdAt': Timestamp.fromDate(posting.createdAt),
       'updatedAt': Timestamp.fromDate(posting.updatedAt),
+      'sector': posting.sector,
+      'imageUrl': posting.imageUrl?.trim() ?? '',
     };
   }
 
@@ -32,10 +35,20 @@ class JobPostingMapper {
       schedule: map['schedule'] as String? ?? '',
       location: map['location'] as String? ?? '',
       description: map['description'] as String? ?? '',
+      requiredSkills: map['requiredSkills'] as String? ?? '',
       status: JobPostingStatus.fromValue(map['status'] as String? ?? 'active'),
       createdAt: _toDateTime(map['createdAt']),
       updatedAt: _toDateTime(map['updatedAt']),
+      sector: (map['sector'] as String?)?.trim().isEmpty == true
+          ? null
+          : map['sector'] as String?,
+      imageUrl: _nullableString(map['imageUrl']),
     );
+  }
+
+  static String? _nullableString(Object? raw) {
+    final value = (raw as String? ?? '').trim();
+    return value.isEmpty ? null : value;
   }
 
   static DateTime _toDateTime(Object? raw) {

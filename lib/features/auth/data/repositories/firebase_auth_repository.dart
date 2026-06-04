@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../core/routing/user_role_session_cache.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/models/user_profile.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -40,10 +41,12 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<AuthUser> signUp({
     required String email,
     required String password,
+    String? displayName,
   }) {
     return _authService.signUpWithEmailPassword(
       email: email,
       password: password,
+      displayName: displayName,
     );
   }
 
@@ -61,6 +64,7 @@ class FirebaseAuthRepository implements AuthRepository {
           UserProfileMapper.toMap(profile),
           SetOptions(merge: true),
         );
+    UserRoleSessionCache.write(profile.uid, profile.role);
   }
 
   @override
@@ -70,6 +74,9 @@ class FirebaseAuthRepository implements AuthRepository {
     if (data == null) {
       return null;
     }
-    return UserProfileMapper.fromMap(data);
+    final profile = UserProfileMapper.fromMap(data);
+    UserRoleSessionCache.write(uid, profile.role);
+    return profile;
   }
 }
+

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/worker_profile_summary_theme.dart';
+
 class WorkerProfileSectionCard extends StatelessWidget {
   const WorkerProfileSectionCard({
     required this.title,
@@ -12,24 +14,38 @@ class WorkerProfileSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: WorkerProfileDarkTheme.cardBorderGradient,
+        boxShadow: WorkerProfileDarkTheme.cardShadow(
+          WorkerProfileDarkTheme.accentBlue,
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
+      child: Container(
+        margin: const EdgeInsets.all(1.2),
+        decoration: BoxDecoration(
+          color: WorkerProfileDarkTheme.cardSurface,
+          borderRadius: BorderRadius.circular(18.8),
+        ),
+        child: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: WorkerProfileDarkTheme.textPrimary,
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             child,
           ],
+        ),
         ),
       ),
     );

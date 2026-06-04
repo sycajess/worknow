@@ -16,3 +16,4 @@ class EnvironmentBadge extends ConsumerWidget {
     );
   }
 }
+

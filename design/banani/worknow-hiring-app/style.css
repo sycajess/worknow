@@ -1,0 +1,45 @@
+@theme {
+  /* used via utility-classes, bg-background, text-primary, and many more */
+  --color-background: #0d0e12;
+  --color-foreground: #ffffff;
+  --color-border: #1f212a;
+  --color-input: #15171e;
+  --color-primary: #ff416c;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #1a2035;
+  --color-secondary-foreground: #ff416c;
+  --color-muted: #2a2e3d;
+  --color-muted-foreground: #8a8f9f;
+
+  /* Custom carbon grays for the matte dark look */
+  --color-carbon-card: #14161f;
+  --color-carbon-border: #222531;
+  --color-accent-teal: #00f0ff;
+  --color-accent-orange: #ff7b00;
+
+  /* DO NOT REMOVE: these radius variables are required by the theme editor. */
+  /* Usable via classes like .rounded, .rounded-lg, etc. Add more if you need more. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+
+  /* DONT CHANGE OR REMOVE THIS VARIABLE */
+  --radius: var(--radius-sm);
+
+  /* DO NOT REMOVE: these font variables are required by the theme editor. */
+  /* They're accessible via the .font-body, .font-headings, etc tailwind classes. Add more if you need more.  */
+  /* available fonts: "Inter", "DM Sans", "Nunito", "PT Serif", "Space Grotesk", "IBM Plex Mono", "IBM Plex Sans", "Roboto Slab", "Geist", "Shantell Sans" */
+  --font-body: Geist;
+  --font-headings: Geist;
+
+  /* Add and change text sizes as you see fit */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 21px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
+  --text-4xl: 44px;
+}

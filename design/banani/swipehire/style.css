@@ -1,0 +1,47 @@
+@theme {
+  /* used via utility-classes, bg-background, text-primary, and many more */
+  --color-background: #0d1117;
+  --color-foreground: #f0f3f6;
+  --color-border: #21262d;
+  --color-card: #161b22;
+  --color-input: #0d1117;
+  --color-primary: #f5c518;
+  --color-primary-foreground: #0d1117;
+  --color-secondary: #10b981;
+  --color-secondary-foreground: #0d1117;
+  --color-muted: #21262d;
+  --color-muted-foreground: #8b949e;
+  
+  /* Additional custom colors for premium charcoal and status tags */
+  --color-dark-bg: #090c10;
+  --color-gold: #f5c518;
+  --color-green: #10b981;
+  --color-card-dark: #161b22;
+
+  /* DO NOT REMOVE: these radius variables are required by the theme editor. */
+  /* Usable via classes like .rounded, .rounded-lg, etc. Add more if you need more. */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* DONT CHANGE OR REMOVE THIS VARIABLE */
+  --radius: var(--radius-sm);
+
+  /* DO NOT REMOVE: these font variables are required by the theme editor. */
+  /* They're accessible via the .font-body, .font-headings, etc tailwind classes. Add more if you need more.  */
+  /* available fonts: "Inter", "DM Sans", "Nunito", "PT Serif", "Space Grotesk", "IBM Plex Mono", "IBM Plex Sans", "Roboto Slab", "Geist", "Shantell Sans" */
+  --font-body: Inter;
+  --font-headings: Inter;
+
+  /* Add and change text sizes as you see fit */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+  --text-4xl: 36px;
+}

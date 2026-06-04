@@ -1,0 +1,70 @@
+{
+  "flow": {
+    "name": "SwipeHire",
+    "url": "https://app.banani.co/flow/7dvZDZq3yJ78",
+    "id": "7dvZDZq3yJ78"
+  },
+  "screenCount": 12,
+  "screens": [
+    {
+      "file": "WorkerWork.jsx",
+      "name": "Worker Work",
+      "id": "7dvZDZq3yJ78/screens/WorkerWork.jsx"
+    },
+    {
+      "file": "WorkerProfile.jsx",
+      "name": "Worker Profile",
+      "id": "7dvZDZq3yJ78/screens/WorkerProfile.jsx"
+    },
+    {
+      "file": "WorkerLikes.jsx",
+      "name": "Worker Likes",
+      "id": "7dvZDZq3yJ78/screens/WorkerLikes.jsx"
+    },
+    {
+      "file": "WorkerDiscover.jsx",
+      "name": "Worker Discover",
+      "id": "7dvZDZq3yJ78/screens/WorkerDiscover.jsx"
+    },
+    {
+      "file": "WorkerChats.jsx",
+      "name": "Worker Chats",
+      "id": "7dvZDZq3yJ78/screens/WorkerChats.jsx"
+    },
+    {
+      "file": "ProfileReview.jsx",
+      "name": "Profile Review",
+      "id": "7dvZDZq3yJ78/screens/ProfileReview.jsx"
+    },
+    {
+      "file": "JobPreferences.jsx",
+      "name": "Job Preferences",
+      "id": "7dvZDZq3yJ78/screens/JobPreferences.jsx"
+    },
+    {
+      "file": "EmployerTalent.jsx",
+      "name": "Employer Talent",
+      "id": "7dvZDZq3yJ78/screens/EmployerTalent.jsx"
+    },
+    {
+      "file": "EmployerPayroll.jsx",
+      "name": "Employer Payroll",
+      "id": "7dvZDZq3yJ78/screens/EmployerPayroll.jsx"
+    },
+    {
+      "file": "EmployerJobs.jsx",
+      "name": "Employer Jobs",
+      "id": "7dvZDZq3yJ78/screens/EmployerJobs.jsx"
+    },
+    {
+      "file": "EmployerCompany.jsx",
+      "name": "Employer Company Profile",
+      "id": "7dvZDZq3yJ78/screens/EmployerCompany.jsx"
+    },
+    {
+      "file": "EmployerChat.jsx",
+      "name": "Employer Chat",
+      "id": "7dvZDZq3yJ78/screens/EmployerChat.jsx"
+    }
+  ]
+}

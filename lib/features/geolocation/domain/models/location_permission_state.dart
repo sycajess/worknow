@@ -4,3 +4,4 @@ enum LocationPermissionState {
   deniedForever,
   granted;
 }
+

@@ -5,3 +5,4 @@ abstract class EmployerProfileRepository {
 
   Future<void> upsert(EmployerProfile profile);
 }
+

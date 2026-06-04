@@ -1,0 +1,80 @@
+{
+  "flow": {
+    "name": "WorkNow Hiring App",
+    "url": "https://app.banani.co/flow/UlzpRvXrPS_g",
+    "id": "UlzpRvXrPS_g"
+  },
+  "screenCount": 14,
+  "screens": [
+    {
+      "file": "Landing.jsx",
+      "name": "WorkNow Landing Page",
+      "id": "UlzpRvXrPS_g/screens/Landing.jsx"
+    },
+    {
+      "file": "Login.jsx",
+      "name": "WorkNow Sign In",
+      "id": "UlzpRvXrPS_g/screens/Login.jsx"
+    },
+    {
+      "file": "MobileLandingUnfold.jsx",
+      "name": "Mobile Landing (Unfolded)",
+      "id": "UlzpRvXrPS_g/screens/MobileLandingUnfold.jsx"
+    },
+    {
+      "file": "MobileLandingSwipe.jsx",
+      "name": "Mobile Landing (Swipe Initial)",
+      "id": "UlzpRvXrPS_g/screens/MobileLandingSwipe.jsx"
+    },
+    {
+      "file": "Onboarding.jsx",
+      "name": "Worker Onboarding: Welcome Choice",
+      "id": "UlzpRvXrPS_g/screens/Onboarding.jsx"
+    },
+    {
+      "file": "OnboardingEmployer.jsx",
+      "name": "Employer Onboarding: Step 1",
+      "id": "UlzpRvXrPS_g/screens/OnboardingEmployer.jsx"
+    },
+    {
+      "file": "OnboardingEmployerStep2.jsx",
+      "name": "Employer Onboarding: Step 2",
+      "id": "UlzpRvXrPS_g/screens/OnboardingEmployerStep2.jsx"
+    },
+    {
+      "file": "OnboardingWorkerCVFlow.jsx",
+      "name": "Worker Onboarding: CV Extracted",
+      "id": "UlzpRvXrPS_g/screens/OnboardingWorkerCVFlow.jsx"
+    },
+    {
+      "file": "OnboardingWorkerManualStep1_3.jsx",
+      "name": "Worker Onboarding: Manual Steps 1-3",
+      "id": "UlzpRvXrPS_g/screens/OnboardingWorkerManualStep1_3.jsx"
+    },
+    {
+      "file": "OnboardingWorkerManualStep4_5.jsx",
+      "name": "Worker Onboarding: Manual Steps 4-5",
+      "id": "UlzpRvXrPS_g/screens/OnboardingWorkerManualStep4_5.jsx"
+    },
+    {
+      "file": "OnboardingWorkerManualStep6_7.jsx",
+      "name": "Worker Onboarding: Manual Steps 6-7",
+      "id": "UlzpRvXrPS_g/screens/OnboardingWorkerManualStep6_7.jsx"
+    },
+    {
+      "file": "RoleSelection.jsx",
+      "name": "WorkNow Role Selection",
+      "id": "UlzpRvXrPS_g/screens/RoleSelection.jsx"
+    },
+    {
+      "file": "SignUp.jsx",
+      "name": "WorkNow Sign Up",
+      "id": "UlzpRvXrPS_g/screens/SignUp.jsx"
+    },
+    {
+      "file": "Splash.jsx",
+      "name": "WorkNow Splash Screen",
+      "id": "UlzpRvXrPS_g/screens/Splash.jsx"
+    }
+  ]
+}

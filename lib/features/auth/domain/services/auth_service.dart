@@ -11,6 +11,7 @@ abstract class AuthService {
   Future<AuthUser> signUpWithEmailPassword({
     required String email,
     required String password,
+    String? displayName,
   });
 
   Future<AuthUser> signInWithGoogle();
@@ -19,3 +20,4 @@ abstract class AuthService {
 
   AuthUser? getCurrentUser();
 }
+

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../domain/models/auth_user.dart';
@@ -25,8 +28,10 @@ class FirebaseAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+
     final credential = await _firebaseAuth.signInWithEmailAndPassword(
-      email: email,
+      email: normalizedEmail,
       password: password,
     );
 
@@ -41,9 +46,12 @@ class FirebaseAuthService implements AuthService {
   Future<AuthUser> signUpWithEmailPassword({
     required String email,
     required String password,
+    String? displayName,
   }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+
     final credential = await _firebaseAuth.createUserWithEmailAndPassword(
-      email: email,
+      email: normalizedEmail,
       password: password,
     );
 
@@ -51,20 +59,46 @@ class FirebaseAuthService implements AuthService {
     if (user == null) {
       throw StateError('Sign-up failed: Firebase returned null user.');
     }
-    return _mapFirebaseUser(user)!;
+
+    final trimmedName = displayName?.trim();
+    if (trimmedName != null && trimmedName.isNotEmpty) {
+      unawaited(user.updateDisplayName(trimmedName));
+    }
+
+    return AuthUser(
+      uid: user.uid,
+      email: user.email,
+      displayName: trimmedName,
+      isNewUser: true,
+    );
   }
 
   @override
   Future<AuthUser> signInWithGoogle() async {
-    final googleUser = await _googleSignIn.signIn();
+    final GoogleSignInAccount? googleUser = kIsWeb
+        ? await _resolveGoogleAccountForWeb()
+        : await _googleSignIn.signIn();
     if (googleUser == null) {
       throw FirebaseAuthException(
         code: 'google-sign-in-cancelled',
-        message: 'Google sign-in was cancelled.',
+        message: kIsWeb
+            ? 'Google sign-in was cancelled or not completed.'
+            : 'Google sign-in was cancelled.',
       );
     }
+    return _signInToFirebaseWithGoogleAccount(googleUser);
+  }
 
-    final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+  /// Web uses GIS [renderButton]; the button sets [currentUser] before this runs.
+  Future<GoogleSignInAccount?> _resolveGoogleAccountForWeb() async {
+    return _googleSignIn.currentUser;
+  }
+
+  Future<AuthUser> _signInToFirebaseWithGoogleAccount(
+    GoogleSignInAccount googleUser,
+  ) async {
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
 
     final credential = GoogleAuthProvider.credential(
       accessToken: googleAuth.accessToken,
@@ -77,7 +111,18 @@ class FirebaseAuthService implements AuthService {
       throw StateError('Google sign-in failed: Firebase returned null user.');
     }
 
-    return _mapFirebaseUser(user)!;
+    final firebaseName = user.displayName?.trim();
+    final googleName = googleUser.displayName?.trim();
+    final displayName = (firebaseName != null && firebaseName.isNotEmpty)
+        ? firebaseName
+        : googleName;
+
+    return AuthUser(
+      uid: user.uid,
+      email: user.email,
+      displayName: displayName,
+      isNewUser: result.additionalUserInfo?.isNewUser ?? false,
+    );
   }
 
   @override
@@ -90,6 +135,12 @@ class FirebaseAuthService implements AuthService {
     if (user == null) {
       return null;
     }
-    return AuthUser(uid: user.uid, email: user.email);
+    final name = user.displayName?.trim();
+    return AuthUser(
+      uid: user.uid,
+      email: user.email,
+      displayName: (name != null && name.isNotEmpty) ? name : null,
+    );
   }
 }
+

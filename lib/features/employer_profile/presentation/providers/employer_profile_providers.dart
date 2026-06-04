@@ -11,6 +11,7 @@ final employerProfileRepositoryProvider = Provider<EmployerProfileRepository>(
 
 final employerProfileByCurrentUserProvider = FutureProvider<EmployerProfile?>(
   (ref) async {
+    ref.keepAlive();
     final user = ref.watch(authRepositoryProvider).getCurrentUser();
     if (user == null) {
       return null;
@@ -18,3 +19,13 @@ final employerProfileByCurrentUserProvider = FutureProvider<EmployerProfile?>(
     return ref.watch(employerProfileRepositoryProvider).fetchByUid(user.uid);
   },
 );
+
+final employerProfileByUidProvider =
+    FutureProvider.family<EmployerProfile?, String>((ref, uid) {
+  final trimmed = uid.trim();
+  if (trimmed.isEmpty) {
+    return Future.value(null);
+  }
+  return ref.watch(employerProfileRepositoryProvider).fetchByUid(trimmed);
+});
+

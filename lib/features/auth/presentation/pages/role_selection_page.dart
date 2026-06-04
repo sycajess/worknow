@@ -2,139 +2,201 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/worknow_banani_palette.dart';
+import '../../../../core/ui/banani_responsive.dart';
+import '../../../../shared/presentation/widgets/banani_onboarding_widgets.dart';
+import '../../../../shared/presentation/widgets/banani_responsive_page.dart';
 import '../../domain/models/app_user_role.dart';
 import '../providers/onboarding_role_provider.dart';
-import '../widgets/auth_header.dart';
 import 'employer_onboarding_preview_page.dart';
 import 'worker_onboarding_preview_page.dart';
 
-class RoleSelectionPage extends ConsumerWidget {
+class RoleSelectionPage extends ConsumerStatefulWidget {
   const RoleSelectionPage({super.key});
 
   static const String routeName = 'role-selection';
   static const String routePath = '/onboarding/role';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RoleSelectionPage> createState() => _RoleSelectionPageState();
+}
+
+class _RoleSelectionPageState extends ConsumerState<RoleSelectionPage> {
+  void _selectRole(AppUserRole role) {
+    ref.read(onboardingSelectedRoleProvider.notifier).state = role;
+    if (role == AppUserRole.employer) {
+      context.go(EmployerOnboardingPreviewPage.routePath);
+      return;
+    }
+    context.go(WorkerOnboardingPreviewPage.routePath);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sideBySide = MediaQuery.sizeOf(context).width >= BananiBreakpoints.tablet;
+
+    const workerDescription =
+        'I\u2019m looking for flexible hospitality jobs that match my skills and availability.';
+    const employerDescription =
+        'I\u2019m looking to hire reliable hospitality staff quickly and efficiently.';
+
+    final workerCard = _RoleChoiceCard(
+      emoji: '✨',
+      title: 'Job Seeker',
+      description: workerDescription,
+      onTap: () => _selectRole(AppUserRole.worker),
+    );
+    final employerCard = _RoleChoiceCard(
+      emoji: '🏢',
+      title: 'Employer',
+      description: employerDescription,
+      onTap: () => _selectRole(AppUserRole.employer),
+    );
+
+    final roleCards = sideBySide
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: workerCard),
+              const SizedBox(width: 16),
+              Expanded(child: employerCard),
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              workerCard,
+              const SizedBox(height: 24),
+              employerCard,
+            ],
+          );
+
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const AuthHeader(
-                    title: 'Choose your path',
-                    subtitle: 'Tell us how you want to use WorkNow today.',
-                  ),
-                  const SizedBox(height: 20),
-                  _RoleOptionCard(
-                    title: 'I am looking for work',
-                    description:
-                        'Browse nearby jobs, swipe quickly, and get matched faster.',
-                    icon: Icons.work_outline,
-                    toneColor: Theme.of(context).colorScheme.primary,
-                    onTap: () {
-                      ref.read(onboardingSelectedRoleProvider.notifier).state =
-                          AppUserRole.worker;
-                      context.go(WorkerOnboardingPreviewPage.routePath);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  _RoleOptionCard(
-                    title: 'I am hiring',
-                    description:
-                        'Post jobs, discover qualified workers, and hire confidently.',
-                    icon: Icons.business_center_outlined,
-                    toneColor: const Color(0xFF22C55E),
-                    onTap: () {
-                      ref.read(onboardingSelectedRoleProvider.notifier).state =
-                          AppUserRole.employer;
-                      context.go(EmployerOnboardingPreviewPage.routePath);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'This choice is temporary and only guides onboarding screens for now.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+      backgroundColor: WorkNowBananiPalette.background,
+      body: BananiResponsivePage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const BananiPartialProgressBar(fraction: 0.12),
+            const SizedBox(height: 40),
+            const Text(
+              "LET'S GET YOU SET UP",
+              style: TextStyle(
+                color: WorkNowBananiPalette.primary,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2.6,
               ),
             ),
-          ),
+            const SizedBox(height: 40),
+            const Text(
+              'What are you here for?',
+              style: TextStyle(
+                color: WorkNowBananiPalette.foreground,
+                fontSize: 36,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                letterSpacing: -0.5,
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: roleCards,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _RoleOptionCard extends StatelessWidget {
-  const _RoleOptionCard({
+class _RoleChoiceCard extends StatelessWidget {
+  const _RoleChoiceCard({
+    required this.emoji,
     required this.title,
     required this.description,
-    required this.icon,
-    required this.toneColor,
     required this.onTap,
   });
 
+  final String emoji;
   final String title;
   final String description;
-  final IconData icon;
-  final Color toneColor;
   final VoidCallback onTap;
+
+  static const double _emojiBoxSize = 52;
+  static const double _emojiFontSize = 26;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: toneColor.withValues(alpha: 0.3),
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x14000000),
-              blurRadius: 16,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: toneColor.withValues(alpha: 0.15),
-              child: Icon(icon, color: toneColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(WorkNowBananiPalette.radiusLg),
+        child: Ink(
+          width: double.infinity,
+          decoration: WorkNowBananiPalette.cardDecoration(),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 120),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: _emojiBoxSize,
+                height: _emojiBoxSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: WorkNowBananiPalette.muted,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  emoji,
+                  style: const TextStyle(
+                    fontSize: _emojiFontSize,
+                    height: 1,
                   ),
-                  const SizedBox(height: 6),
-                  Text(description),
-                ],
+                ),
               ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: WorkNowBananiPalette.foreground,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        color: WorkNowBananiPalette.mutedForeground,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-          ],
+          ),
         ),
       ),
     );

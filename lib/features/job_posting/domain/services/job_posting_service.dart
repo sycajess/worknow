@@ -7,3 +7,4 @@ abstract class JobPostingService {
 
   Future<void> unarchive(String jobId);
 }
+

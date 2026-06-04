@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../controllers/auth_action_controller.dart';
-import 'sign_in_page.dart';
 
 class SignedInHomePage extends ConsumerWidget {
   const SignedInHomePage({super.key});
@@ -26,9 +24,6 @@ class SignedInHomePage extends ConsumerWidget {
                 ? null
                 : () async {
                     await ref.read(authActionControllerProvider.notifier).signOut();
-                    if (context.mounted) {
-                      context.go(SignInPage.routePath);
-                    }
                   },
             icon: isLoading
                 ? const SizedBox(
@@ -46,3 +41,4 @@ class SignedInHomePage extends ConsumerWidget {
     );
   }
 }
+

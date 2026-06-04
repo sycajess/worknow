@@ -7,3 +7,4 @@ import '../../domain/repositories/geo_discovery_repository.dart';
 final geoDiscoveryRepositoryProvider = Provider<GeoDiscoveryRepository>(
   (ref) => FirebaseGeoDiscoveryRepository(ref.watch(firebaseFirestoreProvider)),
 );
+

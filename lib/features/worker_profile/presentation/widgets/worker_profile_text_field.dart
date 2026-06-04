@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/worker_profile_summary_theme.dart';
+
 class WorkerProfileTextField extends StatelessWidget {
   const WorkerProfileTextField({
     required this.label,
@@ -26,10 +28,31 @@ class WorkerProfileTextField extends StatelessWidget {
       validator: validator,
       maxLines: maxLines,
       onChanged: onChanged,
+      style: const TextStyle(color: WorkerProfileDarkTheme.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
-        border: const OutlineInputBorder(),
+        labelStyle: const TextStyle(color: WorkerProfileDarkTheme.textMuted),
+        hintStyle: TextStyle(
+          color: WorkerProfileDarkTheme.textDim.withValues(alpha: 0.62),
+        ),
+        filled: true,
+        fillColor: WorkerProfileDarkTheme.cardElevated,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: WorkerProfileDarkTheme.borderSubtle),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: WorkerProfileDarkTheme.borderSubtle),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: WorkerProfileDarkTheme.accentBlue,
+            width: 1.5,
+          ),
+        ),
       ),
     );
   }

@@ -94,6 +94,11 @@ class ContractsPayrollRepository {
     required String scheduleLabel,
     required String jobLocation,
     required double hourlyRate,
+    DateTime? shiftStartAt,
+    DateTime? shiftEndAt,
+    String shiftNotes = '',
+    String? attachmentUrl,
+    String? attachmentName,
   }) async {
     final contractRef = _contracts.doc(
       'contract_${DateTime.now().microsecondsSinceEpoch}',
@@ -110,7 +115,7 @@ class ContractsPayrollRepository {
       'payRateLabel': payRateLabel.trim(),
       'scheduleLabel': scheduleLabel.trim(),
       'jobLocation': jobLocation.trim(),
-      'termsOfWork': '',
+      'termsOfWork': shiftNotes.trim(),
       'status': WorkContractStatus.pending.value,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -123,6 +128,9 @@ class ContractsPayrollRepository {
     final shiftRef = _shiftLogs.doc(
       'shift_${DateTime.now().microsecondsSinceEpoch}',
     );
+    final estimatedHours = _estimatedHours(shiftStartAt, shiftEndAt);
+    final estimatedPay =
+        estimatedHours != null ? estimatedHours * hourlyRate : 0.0;
     await shiftRef.set({
       'contractId': contractId,
       'matchId': matchId.trim(),
@@ -133,11 +141,34 @@ class ContractsPayrollRepository {
       'shiftStatus': ShiftWorkStatus.started.value,
       'paymentStatus': ShiftPaymentStatus.notPaid.value,
       'hourlyRate': hourlyRate,
-      'hoursWorked': 0,
-      'totalPay': 0,
-      'startedAt': FieldValue.serverTimestamp(),
+      'hoursWorked': estimatedHours ?? 0,
+      'totalPay': estimatedPay,
+      'jobTitle': jobTitle.trim(),
+      'companyName': companyName.trim(),
+      'scheduleLabel': scheduleLabel.trim(),
+      'jobLocation': jobLocation.trim(),
+      'payRateLabel': payRateLabel.trim(),
+      'shiftNotes': shiftNotes.trim(),
+      if (shiftStartAt != null) 'shiftStartAt': Timestamp.fromDate(shiftStartAt),
+      if (shiftEndAt != null) 'shiftEndAt': Timestamp.fromDate(shiftEndAt),
+      if (attachmentUrl != null && attachmentUrl.trim().isNotEmpty)
+        'attachmentUrl': attachmentUrl.trim(),
+      if (attachmentName != null && attachmentName.trim().isNotEmpty)
+        'attachmentName': attachmentName.trim(),
+      'startedAt': shiftStartAt != null
+          ? Timestamp.fromDate(shiftStartAt)
+          : FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  double? _estimatedHours(DateTime? start, DateTime? end) {
+    if (start == null || end == null) return null;
+    var endAt = end;
+    if (!endAt.isAfter(start)) {
+      endAt = endAt.add(const Duration(days: 1));
+    }
+    return endAt.difference(start).inMinutes / 60.0;
   }
 
   Future<void> createContract({
@@ -211,27 +242,6 @@ class ContractsPayrollRepository {
     });
   }
 
-  Future<void> completeShift({
-    required String shiftId,
-    required String employerUid,
-    required double hoursWorked,
-  }) async {
-    final ref = _shiftLogs.doc(shiftId);
-    final snap = await ref.get();
-    final data = snap.data();
-    if (data == null) return;
-    final hourlyRate = (data['hourlyRate'] as num?)?.toDouble() ?? 0;
-    final totalPay = hoursWorked * hourlyRate;
-    await ref.set({
-      'employerUid': employerUid.trim(),
-      'shiftStatus': ShiftWorkStatus.completed.value,
-      'hoursWorked': hoursWorked,
-      'totalPay': totalPay,
-      'completedAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-  }
-
   Future<void> updatePaymentStatus({
     required String shiftId,
     required String employerUid,
@@ -291,7 +301,22 @@ class ContractsPayrollRepository {
       startedAt: _toDateTime(data['startedAt']) ?? DateTime.now(),
       completedAt: _toDateTime(data['completedAt']),
       updatedAt: _toDateTime(data['updatedAt']) ?? DateTime.now(),
+      jobTitle: (data['jobTitle'] as String? ?? '').trim(),
+      companyName: (data['companyName'] as String? ?? '').trim(),
+      scheduleLabel: (data['scheduleLabel'] as String? ?? '').trim(),
+      jobLocation: (data['jobLocation'] as String? ?? '').trim(),
+      shiftNotes: (data['shiftNotes'] as String? ?? '').trim(),
+      attachmentUrl: _nullableString(data['attachmentUrl']),
+      attachmentName: _nullableString(data['attachmentName']),
+      shiftStartAt: _toDateTime(data['shiftStartAt']),
+      shiftEndAt: _toDateTime(data['shiftEndAt']),
+      payRateLabel: (data['payRateLabel'] as String? ?? '').trim(),
     );
+  }
+
+  String? _nullableString(Object? raw) {
+    final value = (raw as String?)?.trim() ?? '';
+    return value.isEmpty ? null : value;
   }
 
   DateTime? _toDateTime(Object? raw) {

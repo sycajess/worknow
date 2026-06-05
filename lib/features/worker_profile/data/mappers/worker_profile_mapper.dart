@@ -34,6 +34,7 @@ class WorkerProfileMapper {
       'visaStatus': profile.visaStatus,
       'documents': profile.documents,
       'showcasePhotoUrls': profile.showcasePhotoUrls,
+      'showcaseVideoPosterUrls': profile.showcaseVideoPosterUrls,
     };
   }
 
@@ -47,6 +48,7 @@ class WorkerProfileMapper {
     final middle = (map['middleName'] as String?)?.trim() ?? '';
     final last = (map['lastName'] as String?)?.trim() ?? '';
     final showcaseVideoUrls = _toUrlList(map['showcaseVideoUrls']);
+    final showcaseVideoPosterUrls = _toUrlList(map['showcaseVideoPosterUrls']);
     final legacyVideoUrl = (map['videoUrl'] as String?)?.trim();
     final normalizedVideoUrls = showcaseVideoUrls.isNotEmpty
         ? showcaseVideoUrls
@@ -80,6 +82,7 @@ class WorkerProfileMapper {
         documents: _toDocumentList(map['documents']),
         showcasePhotoUrls: _toUrlList(map['showcasePhotoUrls']),
         showcaseVideoUrls: normalizedVideoUrls,
+        showcaseVideoPosterUrls: showcaseVideoPosterUrls,
       );
     }
 
@@ -110,6 +113,7 @@ class WorkerProfileMapper {
       documents: _toDocumentList(map['documents']),
       showcasePhotoUrls: _toUrlList(map['showcasePhotoUrls']),
       showcaseVideoUrls: normalizedVideoUrls,
+      showcaseVideoPosterUrls: showcaseVideoPosterUrls,
     );
   }
 

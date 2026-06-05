@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
 import '../../../../core/logging/app_logger.dart';
-
+import '../../../../core/media/showcase_video_preview.dart';
 import '../../../../core/ui/worknow_snackbar.dart';
 
 import '../../domain/models/employer_profile.dart';
@@ -485,7 +485,9 @@ class _MediaSlot extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (hasMedia)
-                    Image.network(url, fit: BoxFit.cover)
+                    isVideo
+                        ? ShowcaseVideoPreview(videoUrl: url, fit: BoxFit.cover)
+                        : Image.network(url, fit: BoxFit.cover)
                   else
                     DecoratedBox(
                       decoration: BoxDecoration(

@@ -45,7 +45,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
   void _ensureTermsAccepted() {
     if (!mounted) return;
-    if (!ref.read(signUpTermsAcceptedProvider)) {
+    if (ref.read(signUpLegalAcceptanceProvider) == null) {
       context.go(TermsAndConditionsPage.routePath);
     }
   }
@@ -274,7 +274,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   }
 
   Future<void> _handleGoogleSignIn() async {
-    if (!ref.read(signUpTermsAcceptedProvider)) {
+    if (ref.read(signUpLegalAcceptanceProvider) == null) {
       context.go(TermsAndConditionsPage.routePath);
       return;
     }

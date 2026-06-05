@@ -64,6 +64,7 @@ ios/Runner/Secrets.xcconfig
 *.mobileprovision
 
 # Firebase/CLI local artifacts
+.firebase/
 firebase-debug.log
 firebase-debug.*.log
 .firebaserc.local
@@ -79,6 +80,11 @@ auth_lookup_verify.json
 Thumbs.db
 Desktop.ini
 .vscode/
+
+# Large local media accidentally committed at repo root
+Video.mp4
+*.mp4
+!assets/**/*.mp4
 
 # Cursor / Banani MCP local artifacts (tokens, design dumps)
 banani_mcp_response.json

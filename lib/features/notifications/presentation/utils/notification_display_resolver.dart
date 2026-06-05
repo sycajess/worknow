@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/firestore/firestore_get.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/in_app_notification.dart';
 
@@ -24,6 +25,8 @@ class NotificationCopyResolver {
     if (body.contains('you have a new notification')) return true;
     if (title == 'worknow update') return true;
     if (title == 'new match' && body.contains('mutual match')) return true;
+    if (title.startsWith('match with someone')) return true;
+    if (body.contains('you and someone matched')) return true;
     if (title == 'someone liked you') return true;
     if (title == 'new message' && body == 'you have a new message.') return true;
     if (body.contains('an employer liked your profile for a job')) return true;
@@ -34,6 +37,27 @@ class NotificationCopyResolver {
     Ref ref,
     InAppNotification notification,
   ) async {
+    final eventType = notification.eventType.trim().toLowerCase();
+    if (eventType == 'match_created') {
+      final actorUid = (notification.actorUid ?? '').trim();
+      if (actorUid.isNotEmpty) {
+        final firestore = ref.read(firebaseFirestoreProvider);
+        final actorName = await _loadProfileLabel(firestore, actorUid);
+        var jobTitle = (notification.payload['jobTitle'] as String? ?? '').trim();
+        if (jobTitle.isEmpty) {
+          final jobId = (notification.payload['jobId'] as String? ?? '').trim();
+          if (jobId.isNotEmpty) {
+            jobTitle = await _loadJobTitle(firestore, jobId);
+          }
+        }
+        return _fromStructuredPayload(
+          notification,
+          actorName,
+          jobTitle: jobTitle,
+        );
+      }
+    }
+
     if (!isGeneric(notification)) {
       return NotificationDisplayTexts(
         title: _nonEmpty(notification.title, fallback: 'Update'),
@@ -119,6 +143,28 @@ class NotificationCopyResolver {
           title: name,
           body: '$name shared a file in chat',
         );
+      case 'shift_completed':
+        return NotificationDisplayTexts(
+          title: 'Shift complete',
+          body:
+              'Your scheduled shift has ended. Open Work to review pay and rate your experience.',
+        );
+      case 'rating_upcoming_reminder':
+        return NotificationDisplayTexts(
+          title: 'Rating opens after your shift',
+          body:
+              'When your shift ends, you can leave a quick rating from the Work tab.',
+        );
+      case 'rating_review_reminder':
+        return NotificationDisplayTexts(
+          title: 'Rate your shift',
+          body: 'How did this shift go? Leave a 1–5 star rating when you have a moment.',
+        );
+      case 'payment_received':
+        return NotificationDisplayTexts(
+          title: 'Payment received',
+          body: 'Funds for a completed shift have been marked as paid.',
+        );
       default:
         return NotificationDisplayTexts(
           title: _nonEmpty(notification.title, fallback: 'Update'),
@@ -139,13 +185,28 @@ class NotificationCopyResolver {
     FirebaseFirestore firestore,
     String uid,
   ) async {
-    final worker = await firestore.collection('worker_profiles').doc(uid).get();
-    final workerName = (worker.data()?['displayName'] as String? ?? '').trim();
-    if (workerName.isNotEmpty) return workerName;
+    final workerRef = firestore.collection('worker_profiles').doc(uid);
+    final worker = await firestoreGetOnce(workerRef, preferCache: true);
+    final workerData = worker.data() ?? const <String, dynamic>{};
+    final legacyName = (workerData['name'] as String? ??
+            workerData['displayName'] as String? ??
+            '')
+        .trim();
+    if (legacyName.isNotEmpty) return legacyName;
+    final first = (workerData['firstName'] as String? ?? '').trim();
+    final middle = (workerData['middleName'] as String? ?? '').trim();
+    final last = (workerData['lastName'] as String? ?? '').trim();
+    final combined = [
+      if (first.isNotEmpty) first,
+      if (middle.isNotEmpty) middle,
+      if (last.isNotEmpty) last,
+    ].join(' ').trim();
+    if (combined.isNotEmpty) return combined;
 
-    final employer =
-        await firestore.collection('employer_profiles').doc(uid).get();
-    final company = (employer.data()?['companyName'] as String? ?? '').trim();
+    final employerRef = firestore.collection('employer_profiles').doc(uid);
+    final employer = await firestoreGetOnce(employerRef, preferCache: true);
+    final company =
+        (employer.data()?['companyName'] as String? ?? '').trim();
     if (company.isNotEmpty) return company;
 
     return 'Someone';

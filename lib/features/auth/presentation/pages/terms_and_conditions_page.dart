@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/worknow_banani_palette.dart';
 import '../../../../core/theme/worknow_spacing.dart';
 import '../../../../shared/presentation/widgets/banani_auth_widgets.dart';
 import '../../../../shared/presentation/widgets/banani_onboarding_widgets.dart';
 import '../../../../work_now_landing.dart';
+import '../../domain/legal/worknow_legal_documents.dart';
+import '../../domain/models/legal_acceptance.dart';
 import '../providers/sign_up_terms_accepted_provider.dart';
 import 'sign_up_page.dart';
 
-/// Terms must be accepted here before the sign-up form.
+/// Terms and privacy must be accepted here before the sign-up form.
 class TermsAndConditionsPage extends ConsumerStatefulWidget {
   const TermsAndConditionsPage({super.key});
 
@@ -22,19 +25,21 @@ class TermsAndConditionsPage extends ConsumerStatefulWidget {
       _TermsAndConditionsPageState();
 }
 
-class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage> {
-  final _scrollController = ScrollController();
+class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
   late bool _accepted;
 
   @override
   void initState() {
     super.initState();
-    _accepted = ref.read(signUpTermsAcceptedProvider);
+    _tabController = TabController(length: 2, vsync: this);
+    _accepted = ref.read(signUpLegalAcceptanceProvider) != null;
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -48,8 +53,22 @@ class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage>
 
   void _continue() {
     if (!_accepted) return;
-    ref.read(signUpTermsAcceptedProvider.notifier).state = true;
+    ref.read(signUpLegalAcceptanceProvider.notifier).state = LegalAcceptance(
+      termsVersion: WorkNowLegalDocuments.termsVersion,
+      privacyVersion: WorkNowLegalDocuments.privacyVersion,
+      acceptedAt: DateTime.now(),
+    );
     context.go(SignUpPage.routePath);
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.parse(url);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open link.')),
+      );
+    }
   }
 
   @override
@@ -60,7 +79,7 @@ class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Terms & Conditions',
+            'Terms & Privacy',
             style: TextStyle(
               color: WorkNowBananiPalette.foreground,
               fontSize: 32,
@@ -71,31 +90,57 @@ class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage>
           ),
           const SizedBox(height: WorkNowSpacing.sm),
           const Text(
-            'Please read and accept before creating your account.',
+            'Review the summary below, then continue to create your account.',
             style: TextStyle(
               color: WorkNowBananiPalette.mutedForeground,
               fontSize: 15,
               height: 1.45,
             ),
           ),
-          const SizedBox(height: WorkNowSpacing.lg),
+          const SizedBox(height: WorkNowSpacing.md),
+          TabBar(
+            controller: _tabController,
+            labelColor: WorkNowBananiPalette.primary,
+            unselectedLabelColor: WorkNowBananiPalette.mutedForeground,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            unselectedLabelStyle:
+                const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+            indicatorColor: WorkNowBananiPalette.primary,
+            indicatorWeight: 3,
+            indicatorSize: TabBarIndicatorSize.label,
+            tabs: [
+              Tab(text: 'Terms v${WorkNowLegalDocuments.termsVersion}'),
+              Tab(text: 'Privacy v${WorkNowLegalDocuments.privacyVersion}'),
+            ],
+          ),
+          const SizedBox(height: WorkNowSpacing.sm),
           Expanded(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: WorkNowBananiPalette.carbonCard,
-                borderRadius: BorderRadius.circular(WorkNowBananiPalette.radiusLg),
+                borderRadius:
+                    BorderRadius.circular(WorkNowBananiPalette.radiusLg),
                 border: Border.all(color: WorkNowBananiPalette.border),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(WorkNowBananiPalette.radiusLg),
-                child: Scrollbar(
-                  controller: _scrollController,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(WorkNowSpacing.md),
-                    child: const _TermsBody(),
-                  ),
+                borderRadius:
+                    BorderRadius.circular(WorkNowBananiPalette.radiusLg),
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _LegalSummaryPanel(
+                      summary: WorkNowLegalDocuments.termsSummary,
+                      fullDocumentLabel: 'Read full Terms & Conditions',
+                      fullDocumentUrl: WorkNowLegalDocuments.fullTermsUrl,
+                      onOpenUrl: _openUrl,
+                    ),
+                    _LegalSummaryPanel(
+                      summary: WorkNowLegalDocuments.privacySummary,
+                      fullDocumentLabel: 'Read full Privacy Policy',
+                      fullDocumentUrl: WorkNowLegalDocuments.fullPrivacyUrl,
+                      onOpenUrl: _openUrl,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -104,15 +149,45 @@ class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage>
           BananiAuthCheckboxTile(
             value: _accepted,
             onChanged: (v) => setState(() => _accepted = v ?? false),
-            child: const Text(
-              'I have read and agree to the WorkNow Terms & Conditions, '
-              'Privacy Policy, and mandatory pay transparency disclosures.',
-              style: TextStyle(
-                color: WorkNowBananiPalette.foreground,
-                fontSize: 13,
-                height: 1.45,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'By continuing, I agree to the ',
+                  style: TextStyle(
+                    color: WorkNowBananiPalette.foreground,
+                    fontSize: 13,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                _LegalInlineLink(
+                  label: 'Terms & Conditions',
+                  onTap: () => _openUrl(WorkNowLegalDocuments.fullTermsUrl),
+                ),
+                const Text(
+                  ' and ',
+                  style: TextStyle(
+                    color: WorkNowBananiPalette.foreground,
+                    fontSize: 13,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                _LegalInlineLink(
+                  label: 'Privacy Policy',
+                  onTap: () => _openUrl(WorkNowLegalDocuments.fullPrivacyUrl),
+                ),
+                const Text(
+                  '.',
+                  style: TextStyle(
+                    color: WorkNowBananiPalette.foreground,
+                    fontSize: 13,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: WorkNowSpacing.md),
@@ -128,93 +203,96 @@ class _TermsAndConditionsPageState extends ConsumerState<TermsAndConditionsPage>
   }
 }
 
-class _TermsBody extends StatelessWidget {
-  const _TermsBody();
+class _LegalSummaryPanel extends StatefulWidget {
+  const _LegalSummaryPanel({
+    required this.summary,
+    required this.fullDocumentLabel,
+    required this.fullDocumentUrl,
+    required this.onOpenUrl,
+  });
+
+  final List<String> summary;
+  final String fullDocumentLabel;
+  final String fullDocumentUrl;
+  final Future<void> Function(String url) onOpenUrl;
+
+  @override
+  State<_LegalSummaryPanel> createState() => _LegalSummaryPanelState();
+}
+
+class _LegalSummaryPanelState extends State<_LegalSummaryPanel> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _TermsSection(
-          title: '1. Agreement',
-          body:
-              'By creating a WorkNow account, you agree to these Terms & Conditions '
-              'and our policies governing use of the platform. If you do not agree, '
-              'you may not register or use the service.',
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(WorkNowSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final paragraph in widget.summary) ...[
+              Text(
+                paragraph,
+                style: const TextStyle(
+                  color: WorkNowBananiPalette.foreground,
+                  fontSize: 14,
+                  height: 1.5,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: WorkNowSpacing.sm),
+            ],
+            TextButton(
+              onPressed: () => widget.onOpenUrl(widget.fullDocumentUrl),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                widget.fullDocumentLabel,
+                style: const TextStyle(
+                  color: WorkNowBananiPalette.primary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
-        _TermsSection(
-          title: '2. Eligibility',
-          body:
-              'You must be legally able to enter into a binding agreement and meet any '
-              'local requirements to work or hire in hospitality. You are responsible for '
-              'the accuracy of information you provide.',
-        ),
-        _TermsSection(
-          title: '3. Platform use',
-          body:
-              'WorkNow connects hospitality workers and employers. We do not guarantee '
-              'matches, shifts, or employment outcomes. You agree to use the app lawfully '
-              'and respect other users.',
-        ),
-        _TermsSection(
-          title: '4. Pay transparency',
-          body:
-              'Where applicable, pay and shift information displayed on listings must be '
-              'honest and clear. Employers and workers agree to comply with mandatory '
-              'pay transparency rules relevant to their jurisdiction.',
-        ),
-        _TermsSection(
-          title: '5. Privacy & data',
-          body:
-              'We process account and profile data to operate matching, messaging, and '
-              'safety features. See our Privacy Policy for how we collect, use, and '
-              'protect your information.',
-        ),
-        _TermsSection(
-          title: '6. Updates',
-          body:
-              'We may update these terms from time to time. Continued use after changes '
-              'constitutes acceptance of the revised terms.',
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _TermsSection extends StatelessWidget {
-  const _TermsSection({required this.title, required this.body});
+class _LegalInlineLink extends StatelessWidget {
+  const _LegalInlineLink({required this.label, required this.onTap});
 
-  final String title;
-  final String body;
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: WorkNowSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: WorkNowBananiPalette.primary,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: const TextStyle(
-              color: WorkNowBananiPalette.foreground,
-              fontSize: 14,
-              height: 1.5,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ],
+    return GestureDetector(
+      onTap: onTap,
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: WorkNowBananiPalette.primary,
+          fontSize: 13,
+          height: 1.45,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

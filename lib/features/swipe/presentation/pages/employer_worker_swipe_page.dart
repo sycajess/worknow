@@ -14,6 +14,8 @@ import '../../../../core/ui/banani_responsive.dart';
 import '../../../../core/ui/responsive_content.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../auth/presentation/providers/employer_nav_badge_providers.dart';
+import '../../../employer_profile/presentation/providers/employer_profile_providers.dart';
+import '../models/mutual_match_celebration_hints.dart';
 import '../models/swipe_discovery_mode.dart';
 import '../models/swipe_feed_state.dart';
 import '../models/swipe_profile_card_item.dart';
@@ -272,15 +274,26 @@ class _EmployerWorkerSwipePageState
         jobId: resolvedJobId,
       );
       if (decision == SwipeDecision.like && resolvedJobId != null) {
+        final employerProfile =
+            ref.read(employerProfileByCurrentUserProvider).valueOrNull;
+        final jobTitle = _selectedJobTitle();
         await handleMutualMatchAfterLike(
           ref: ref,
           isWorker: false,
           workerUid: card.id,
           employerUid: authUser.uid,
           jobId: resolvedJobId,
+          hints: MutualMatchCelebrationHints(
+            workerName: card.title,
+            workerPhotoUrl: card.imageUrl,
+            companyName: employerProfile?.companyName,
+            companyLogoUrl: employerProfile?.logoUrl,
+            jobTitle: jobTitle,
+          ),
         );
       }
     } catch (error) {
+      feedController.undoLastDeckDecision();
       if (decision == SwipeDecision.like && resolvedJobId != null) {
         unawaited(
           FirestoreDebugProbe.diagnoseMutualMatch(
@@ -293,6 +306,11 @@ class _EmployerWorkerSwipePageState
             swipeSaveError: error,
           ),
         );
+        if (mounted) {
+          _showSnack(
+            'Could not save your like. Check your connection and try again.',
+          );
+        }
       }
     }
   }
@@ -546,9 +564,15 @@ class _EmployerTalentDeckBody extends StatelessWidget {
       );
     }
     if (feedState.cards.isEmpty) {
-      return const AppEmptyState(
-        message:
-            'No workers to show yet. Profiles appear here automatically.',
+      return SwipeFeedPullRefresh(
+        enabled: true,
+        expandChild: true,
+        onRefresh: onRefresh,
+        child: const AppEmptyState(
+          message:
+              'No workers to show yet. Profiles appear here automatically.',
+          secondaryMessage: 'Pull down to refresh',
+        ),
       );
     }
     return SwipeFeedPullRefresh(

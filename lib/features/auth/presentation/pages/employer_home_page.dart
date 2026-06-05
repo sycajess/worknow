@@ -72,8 +72,6 @@ class _EmployerHomePageState extends ConsumerState<EmployerHomePage> {
         markEmployerTalentLikesSeen(ref);
       } else if (index == 1) {
         markEmployerChatTabSeen(ref);
-      } else if (index == 3) {
-        markEmployerShiftsTabSeen(ref);
       }
     }
   }
@@ -107,7 +105,10 @@ class _EmployerHomePageState extends ConsumerState<EmployerHomePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncTabFromRoute();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncTabFromRoute();
+    });
   }
 
   final List<Widget> _pages = const [

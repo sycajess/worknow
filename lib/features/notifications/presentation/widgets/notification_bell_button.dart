@@ -13,8 +13,7 @@ class NotificationBellButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unreadCount =
-        ref.watch(unreadInAppNotificationCountProvider).valueOrNull ?? 0;
+    final unreadCount = ref.watch(unreadInAppNotificationCountProvider);
 
     return GestureDetector(
       onTap: () => context.push(NotificationCenterPage.routePath),

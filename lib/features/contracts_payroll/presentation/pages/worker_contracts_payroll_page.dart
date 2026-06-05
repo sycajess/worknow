@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/errors/user_safe_error.dart';
 import '../../../employer_profile/domain/models/employer_profile.dart';
 import '../../../employer_profile/presentation/providers/employer_profile_providers.dart';
 import '../../../job_posting/domain/models/job_posting.dart';
 import '../../../job_posting/presentation/providers/job_posting_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../ratings/presentation/widgets/shift_rating_action.dart';
 import '../../domain/models/shift_log.dart';
 import '../providers/contracts_payroll_providers.dart';
 
@@ -201,12 +204,14 @@ class _ShiftTile extends ConsumerWidget {
         job: null,
         employer: employerAsync.valueOrNull,
         completedStyle: completedStyle,
+        raterUid: ref.watch(authRepositoryProvider).getCurrentUser()?.uid,
       ),
       data: (job) => _ShiftTileCard(
         shift: shift,
         job: job,
         employer: employerAsync.valueOrNull,
         completedStyle: completedStyle,
+        raterUid: ref.watch(authRepositoryProvider).getCurrentUser()?.uid,
       ),
     );
   }
@@ -218,19 +223,20 @@ class _ShiftTileCard extends StatelessWidget {
     required this.job,
     required this.employer,
     required this.completedStyle,
+    this.raterUid,
   });
 
   final ShiftLog shift;
   final JobPosting? job;
   final EmployerProfile? employer;
   final bool completedStyle;
+  final String? raterUid;
 
   @override
   Widget build(BuildContext context) {
     final isCompleted = completedStyle;
-    final when = isCompleted
-        ? (shift.completedAt ?? shift.updatedAt)
-        : shift.startedAt;
+    final when = shift.shiftStartAt ??
+        (isCompleted ? (shift.completedAt ?? shift.updatedAt) : shift.startedAt);
     final dateLabel = DateFormat('EEEE, MMM d').format(when);
     final shortDateLabel = DateFormat('MMM d, yyyy').format(when);
 
@@ -238,9 +244,9 @@ class _ShiftTileCard extends StatelessWidget {
     final subtitle = _resolveSubtitle();
     final payLabel = _payLabel();
     final payCaption = _payCaption();
-    final scheduleLabel = job?.schedule.trim().isNotEmpty == true
-        ? job!.schedule.trim()
-        : null;
+    final timeLabel = _timeRangeLabel();
+    final shiftNotes = shift.shiftNotes.trim();
+    final hasAttachment = shift.attachmentUrl?.trim().isNotEmpty == true;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -344,11 +350,11 @@ class _ShiftTileCard extends StatelessWidget {
                     label: isCompleted ? shortDateLabel : dateLabel,
                   ),
                 ),
-                if (!isCompleted && scheduleLabel != null)
+                if (!isCompleted && timeLabel != null)
                   Expanded(
                     child: _MetaRow(
                       icon: Icons.schedule_rounded,
-                      label: scheduleLabel,
+                      label: timeLabel,
                       alignEnd: true,
                     ),
                   )
@@ -384,13 +390,95 @@ class _ShiftTileCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (shiftNotes.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                shiftNotes,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: _WorkPalette.textPrimary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            if (hasAttachment) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: () => _openAttachment(context),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _WorkPalette.gold.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _WorkPalette.gold.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.attach_file_rounded,
+                        size: 18,
+                        color: _WorkPalette.gold,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          shift.attachmentName?.trim().isNotEmpty == true
+                              ? shift.attachmentName!.trim()
+                              : 'View shift document',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _WorkPalette.textPrimary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.open_in_new_rounded,
+                        size: 16,
+                        color: _WorkPalette.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (isCompleted &&
+                raterUid?.trim().isNotEmpty == true &&
+                shift.employerUid.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ShiftRatingAction(
+                shift: shift,
+                raterUid: raterUid!.trim(),
+                rateeUid: shift.employerUid.trim(),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  Future<void> _openAttachment(BuildContext context) async {
+    final url = shift.attachmentUrl?.trim() ?? '';
+    if (url.isEmpty) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open attachment.')),
+      );
+    }
+  }
+
   String _resolveTitle() {
+    final denormalized = shift.jobTitle.trim();
+    if (denormalized.isNotEmpty) return denormalized;
     final title = job?.title.trim() ?? '';
     if (title.isNotEmpty) return title;
     if (shift.jobId.isNotEmpty) return 'Job ${shift.jobId}';
@@ -398,13 +486,17 @@ class _ShiftTileCard extends StatelessWidget {
   }
 
   String _resolveSubtitle() {
-    final company = employer?.companyName.trim() ?? '';
+    final company = shift.companyName.trim().isNotEmpty
+        ? shift.companyName.trim()
+        : (employer?.companyName.trim() ?? '');
     if (completedStyle) {
       return company.isNotEmpty ? company : 'Employer';
     }
-    final location = job?.location.trim().isNotEmpty == true
-        ? job!.location.trim()
-        : (employer?.location.trim() ?? '');
+    final location = shift.jobLocation.trim().isNotEmpty
+        ? shift.jobLocation.trim()
+        : (job?.location.trim().isNotEmpty == true
+            ? job!.location.trim()
+            : (employer?.location.trim() ?? ''));
     if (company.isNotEmpty && location.isNotEmpty) {
       return '$company • $location';
     }
@@ -413,6 +505,8 @@ class _ShiftTileCard extends StatelessWidget {
   }
 
   String _payLabel() {
+    final rateLabel = shift.payRateLabel.trim();
+    if (rateLabel.isNotEmpty) return rateLabel;
     final amount = shift.totalPay > 0
         ? shift.totalPay
         : (shift.hourlyRate > 0 && shift.hoursWorked > 0
@@ -422,7 +516,23 @@ class _ShiftTileCard extends StatelessWidget {
     return '\$${amount.toStringAsFixed(2)}';
   }
 
+  String? _timeRangeLabel() {
+    final start = shift.shiftStartAt;
+    final end = shift.shiftEndAt;
+    if (start != null && end != null) {
+      final endAt = end.isAfter(start) ? end : end.add(const Duration(days: 1));
+      return '${DateFormat.jm().format(start)} – ${DateFormat.jm().format(endAt)}';
+    }
+    final schedule = shift.scheduleLabel.trim();
+    if (schedule.isNotEmpty) return schedule;
+    final jobSchedule = job?.schedule.trim() ?? '';
+    return jobSchedule.isNotEmpty ? jobSchedule : null;
+  }
+
   String _payCaption() {
+    if (shift.payRateLabel.trim().isNotEmpty) {
+      return completedStyle ? 'Pay' : 'Shift pay';
+    }
     if (completedStyle) {
       return shift.paymentStatus == ShiftPaymentStatus.paid ? 'Paid' : 'Total';
     }
@@ -446,7 +556,7 @@ class _StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        completed ? 'COMPLETED' : 'UPCOMING',
+        completed ? 'COMPLETED' : 'IN PROGRESS',
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,

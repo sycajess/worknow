@@ -138,24 +138,59 @@ class WorkerProfileShowcaseUploadNotifier
 
     try {
       final storage = ref.read(workerProfilePhotoStorageServiceProvider);
-      final url = await storage.pickAndUploadProfileVideo(
+      final uploadResult = await storage.pickAndUploadProfileVideo(
         uid: user.uid,
         source: source,
       );
+      final url = uploadResult.videoUrl;
+      final posterUrl = uploadResult.posterUrl;
       final nextUrls = List<String>.from(urls);
+      final nextPosters = List<String>.from(existing.showcaseVideoPosterUrls);
       String? previous;
+      String? previousPoster;
       if (slotIndex < nextUrls.length) {
         previous = nextUrls[slotIndex];
+        previousPoster =
+            slotIndex < nextPosters.length ? nextPosters[slotIndex] : null;
         nextUrls[slotIndex] = url;
+        if (posterUrl != null && posterUrl.trim().isNotEmpty) {
+          if (slotIndex < nextPosters.length) {
+            nextPosters[slotIndex] = posterUrl.trim();
+          } else {
+            while (nextPosters.length < slotIndex) {
+              nextPosters.add('');
+            }
+            nextPosters.add(posterUrl.trim());
+          }
+        }
       } else if (nextUrls.length < kWorkerShowcaseVideoSlots) {
         nextUrls.add(url);
+        if (posterUrl != null && posterUrl.trim().isNotEmpty) {
+          nextPosters.add(posterUrl.trim());
+        }
       } else {
         return false;
       }
       final cleaned =
           nextUrls.map((u) => u.trim()).where((u) => u.isNotEmpty).toList();
+      final cleanedPosters = <String>[];
+      for (var i = 0; i < nextUrls.length; i++) {
+        if (nextUrls[i].trim().isEmpty) continue;
+        if (i < nextPosters.length && nextPosters[i].trim().isNotEmpty) {
+          cleanedPosters.add(nextPosters[i].trim());
+        } else {
+          cleanedPosters.add('');
+        }
+      }
+      while (cleanedPosters.length < cleaned.length) {
+        cleanedPosters.add('');
+      }
+      if (cleanedPosters.length > cleaned.length) {
+        cleanedPosters.removeRange(cleaned.length, cleanedPosters.length);
+      }
       final updated = existing.copyWith(
         showcaseVideoUrls: cleaned,
+        showcaseVideoPosterUrls: cleanedPosters,
         videoUrl: cleaned.isEmpty ? null : cleaned.first,
         updatedAt: DateTime.now(),
       );
@@ -163,6 +198,11 @@ class WorkerProfileShowcaseUploadNotifier
       await repo.upsert(updated);
       if (previous != null && previous != url) {
         await storage.deleteStorageUrlIfPresent(previous);
+      }
+      if (previousPoster != null &&
+          previousPoster.trim().isNotEmpty &&
+          previousPoster != posterUrl) {
+        await storage.deleteStorageUrlIfPresent(previousPoster);
       }
       ref.invalidate(workerProfileByCurrentUserProvider);
       return true;

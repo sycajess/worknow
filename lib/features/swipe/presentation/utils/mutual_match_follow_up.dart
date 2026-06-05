@@ -6,6 +6,7 @@ import '../../domain/match_id_utils.dart';
 import '../models/mutual_match_follow_up_result.dart';
 import '../providers/mutual_match_providers.dart';
 import 'mutual_match_chat_refresh.dart';
+import 'mutual_match_chat_unlock_handler.dart';
 /// Runs backend match evaluation, then waits for chat unlock.
 Future<MutualMatchFollowUpResult> followUpMutualMatchAfterLike({
   required WidgetRef ref,
@@ -16,7 +17,6 @@ Future<MutualMatchFollowUpResult> followUpMutualMatchAfterLike({
   required bool isWorker,
 }) async {
   final evaluator = ref.read(mutualMatchEvaluatorProvider);
-  final matchUnlock = ref.read(mutualMatchChatUnlockProvider);
 
   final trimmedJob = jobId.trim();
   final trimmedWorker = workerUid.trim();
@@ -43,12 +43,13 @@ Future<MutualMatchFollowUpResult> followUpMutualMatchAfterLike({
     return MutualMatchFollowUpResult.none;
   }
 
-  refreshChatListsAfterMatch(ref, isWorker: isWorker);
+  refreshChatListsAfterMatch(ref);
   unawaited(
-    matchUnlock.ensureChatUnlockedForMatch(
+    ensureChatUnlockedForMatchDoc(
+      ref: ref,
       matchId: matchId,
-      requesterUid: actorUid.trim(),
-    ).then((_) => refreshChatListsAfterMatch(ref, isWorker: isWorker)),
+      currentUid: actorUid.trim(),
+    ),
   );
 
   return MutualMatchFollowUpResult(

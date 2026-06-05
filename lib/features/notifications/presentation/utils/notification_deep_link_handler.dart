@@ -82,6 +82,14 @@ class NotificationDeepLinkHandler {
       return WorkerHomePage.routeWithTab(WorkerHomePage.tabWork);
     }
 
+    if (eventType == 'rating_upcoming_reminder' ||
+        eventType == 'rating_review_reminder') {
+      if (deepLinkPath.contains('/employer/')) {
+        return EmployerHomePage.routeWithTab(EmployerHomePage.tabShifts);
+      }
+      return WorkerHomePage.routeWithTab(WorkerHomePage.tabWork);
+    }
+
     if (eventType.startsWith('schedule_') ||
         eventType.startsWith('video_call_')) {
       if (conversationId.isNotEmpty) {

@@ -38,7 +38,7 @@ final class UserSessionProviderScope {
     AppRouteGuard.clearRoleCache();
     ref.read(pendingSignUpNamePartsProvider.notifier).state = null;
     ref.read(workerOnboardingPrefillProvider.notifier).state = null;
-    ref.read(signUpTermsAcceptedProvider.notifier).state = false;
+    ref.read(signUpLegalAcceptanceProvider.notifier).state = null;
     ref.read(onboardingSelectedRoleProvider.notifier).state = null;
 
     ref.invalidate(liveSwipeFeedRepositoryProvider);

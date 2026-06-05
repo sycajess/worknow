@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/user_safe_error.dart';
+import '../../../../core/media/showcase_video_preview.dart';
 import '../../../../core/ui/worknow_snackbar.dart';
 import '../../domain/models/worker_profile.dart';
 import '../../domain/worker_showcase_limits.dart';
@@ -28,6 +29,7 @@ class WorkerProfileBananiShowcase extends ConsumerWidget {
         : (profile.videoUrl?.trim().isNotEmpty == true
               ? <String>[profile.videoUrl!.trim()]
               : const <String>[]);
+    final videoPosters = profile.showcaseVideoPosterUrls;
     final filledVideos = videos.where((u) => u.trim().isNotEmpty).length;
 
     Future<void> pickPhoto(int slot) async {
@@ -181,12 +183,16 @@ class WorkerProfileBananiShowcase extends ConsumerWidget {
                 runSpacing: gap,
                 children: List.generate(kWorkerShowcaseVideoSlots, (i) {
                   final url = i < videos.length ? videos[i].trim() : '';
+                  final poster = i < videoPosters.length
+                      ? videoPosters[i].trim()
+                      : '';
                   final busy = upload.isUploadingVideo &&
                       upload.uploadingVideoSlot == i;
                   return _MediaSlot(
                     width: cell,
                     height: cell,
                     imageUrl: url.isNotEmpty ? url : null,
+                    posterUrl: poster.isNotEmpty ? poster : null,
                     emptyIcon: Icons.videocam_outlined,
                     isVideo: true,
                     isBusy: busy,
@@ -216,6 +222,7 @@ class _MediaSlot extends StatelessWidget {
     required this.emptyIcon,
     required this.isVideo,
     this.imageUrl,
+    this.posterUrl,
     this.isBusy = false,
     this.onTap,
   });
@@ -225,6 +232,7 @@ class _MediaSlot extends StatelessWidget {
   final IconData emptyIcon;
   final bool isVideo;
   final String? imageUrl;
+  final String? posterUrl;
   final bool isBusy;
   final VoidCallback? onTap;
 
@@ -260,7 +268,13 @@ class _MediaSlot extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (hasMedia)
-                    Image.network(url, fit: BoxFit.cover)
+                    isVideo
+                        ? ShowcaseVideoPreview(
+                            videoUrl: url,
+                            posterUrl: posterUrl,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.network(url, fit: BoxFit.cover)
                   else
                     DecoratedBox(
                       decoration: BoxDecoration(

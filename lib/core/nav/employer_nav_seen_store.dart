@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'nav_seen_local_storage.dart';
 
-/// Tracks when the employer last viewed Talent / Chat / Shifts tabs (per uid).
+/// Tracks when the employer last viewed Talent / Chat tabs (per uid).
 final class EmployerNavSeenStore {
   EmployerNavSeenStore._();
 

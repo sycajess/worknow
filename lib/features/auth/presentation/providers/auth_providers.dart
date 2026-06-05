@@ -17,6 +17,9 @@ import '../../domain/services/auth_service.dart';
 const String kGoogleOAuthWebClientId =
     '354259919198-rg6vaf8cq7t740q06p14qi2l6h4159vi.apps.googleusercontent.com';
 
+const String kGoogleOAuthIosClientId =
+    '354259919198-1m02ohe8ngk3vi4uokljcof395mkdsal.apps.googleusercontent.com';
+
 final firebaseAuthProvider = Provider<FirebaseAuth>(
   (ref) => FirebaseAuth.instance,
 );
@@ -29,7 +32,11 @@ final firebaseFirestoreProvider = Provider<FirebaseFirestore>(
 final GoogleSignIn _sharedGoogleSignIn = GoogleSignIn(
   scopes: const ['email'],
   serverClientId: kIsWeb ? null : kGoogleOAuthWebClientId,
-  clientId: kIsWeb ? kGoogleOAuthWebClientId : null,
+  clientId: kIsWeb
+      ? kGoogleOAuthWebClientId
+      : (defaultTargetPlatform == TargetPlatform.iOS
+          ? kGoogleOAuthIosClientId
+          : null),
 );
 
 final googleSignInProvider = Provider<GoogleSignIn>(

@@ -8,9 +8,10 @@ import '../../../../core/theme/worknow_banani_palette.dart';
 import '../../../../core/ui/app_tab_labels.dart';
 import '../../../../core/ui/plain_tab_title.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../chat/presentation/providers/chat_providers.dart';
 import '../../../job_posting/domain/models/job_posting.dart';
 import '../../../job_posting/presentation/providers/job_posting_providers.dart';
-import '../../data/contracts_payroll_repository.dart';
+import '../../../ratings/presentation/widgets/shift_rating_action.dart';
 import '../../domain/models/shift_log.dart';
 import '../providers/contracts_payroll_providers.dart';
 import '../../../../shared/presentation/widgets/banani_app_shell.dart';
@@ -32,7 +33,6 @@ class EmployerContractsPayrollPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(employerContractsProvider);
     final shiftsAsync = ref.watch(employerShiftLogsProvider);
-    final repo = ref.watch(contractsPayrollRepositoryProvider);
     final auth = ref.watch(authRepositoryProvider).getCurrentUser();
     final top = MediaQuery.paddingOf(context).top;
 
@@ -121,8 +121,6 @@ class EmployerContractsPayrollPage extends ConsumerWidget {
                       emptyMessage:
                           'No upcoming shifts. Send a shift to a matched worker above.',
                       showLiveIndicator: true,
-                      employerUid: auth.uid,
-                      repo: repo,
                     ),
                     const SizedBox(height: 24),
                     _ShiftGroup(
@@ -130,8 +128,6 @@ class EmployerContractsPayrollPage extends ConsumerWidget {
                       shifts: completed,
                       emptyMessage: 'No completed shifts yet.',
                       completedStyle: true,
-                      employerUid: auth.uid,
-                      repo: repo,
                     ),
                   ],
                 );
@@ -220,8 +216,6 @@ class _ShiftGroup extends StatelessWidget {
     required this.title,
     required this.shifts,
     required this.emptyMessage,
-    required this.employerUid,
-    required this.repo,
     this.showLiveIndicator = false,
     this.completedStyle = false,
   });
@@ -229,8 +223,6 @@ class _ShiftGroup extends StatelessWidget {
   final String title;
   final List<ShiftLog> shifts;
   final String emptyMessage;
-  final String employerUid;
-  final ContractsPayrollRepository repo;
   final bool showLiveIndicator;
   final bool completedStyle;
 
@@ -271,8 +263,6 @@ class _ShiftGroup extends StatelessWidget {
             (s) => _EmployerShiftTile(
               shift: s,
               completedStyle: completedStyle,
-              employerUid: employerUid,
-              repo: repo,
             ),
           ),
       ],
@@ -284,14 +274,10 @@ class _EmployerShiftTile extends ConsumerWidget {
   const _EmployerShiftTile({
     required this.shift,
     required this.completedStyle,
-    required this.employerUid,
-    required this.repo,
   });
 
   final ShiftLog shift;
   final bool completedStyle;
-  final String employerUid;
-  final ContractsPayrollRepository repo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -306,48 +292,43 @@ class _EmployerShiftTile extends ConsumerWidget {
         shift: shift,
         job: null,
         completedStyle: completedStyle,
-        employerUid: employerUid,
-        repo: repo,
+        employerUid: ref.watch(authRepositoryProvider).getCurrentUser()?.uid,
       ),
       data: (job) => _EmployerShiftTileCard(
         shift: shift,
         job: job,
         completedStyle: completedStyle,
-        employerUid: employerUid,
-        repo: repo,
+        employerUid: ref.watch(authRepositoryProvider).getCurrentUser()?.uid,
       ),
     );
   }
 }
 
-class _EmployerShiftTileCard extends StatelessWidget {
+class _EmployerShiftTileCard extends ConsumerWidget {
   const _EmployerShiftTileCard({
     required this.shift,
     required this.job,
     required this.completedStyle,
     required this.employerUid,
-    required this.repo,
   });
 
   final ShiftLog shift;
   final JobPosting? job;
   final bool completedStyle;
-  final String employerUid;
-  final ContractsPayrollRepository repo;
+  final String? employerUid;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isCompleted = completedStyle;
-    final when = isCompleted
-        ? (shift.completedAt ?? shift.updatedAt)
-        : shift.startedAt;
+    final when = shift.shiftStartAt ??
+        (isCompleted ? (shift.completedAt ?? shift.updatedAt) : shift.startedAt);
     final dateLabel = DateFormat('EEEE, MMM d').format(when);
     final shortDateLabel = DateFormat('MMM d, yyyy').format(when);
     final title = _resolveTitle();
-    final subtitle = _resolveSubtitle();
-    final hoursLabel = shift.hoursWorked > 0
-        ? '${shift.hoursWorked.toStringAsFixed(1)} hrs'
-        : 'In progress';
+    final subtitle = _resolveSubtitle(ref);
+    final payLabel = _payLabel();
+    final payCaption = _payCaption();
+    final timeLabel = _timeRangeLabel();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -360,94 +341,193 @@ class _EmployerShiftTileCard extends StatelessWidget {
               ? BananiTabPalette.border.withValues(alpha: 0.6)
               : BananiTabPalette.border,
         ),
+        boxShadow: isCompleted
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: Opacity(
+        opacity: isCompleted ? 0.9 : 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _StatusBadge(completed: isCompleted),
+                      const SizedBox(height: 6),
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: isCompleted ? 14 : 16,
+                          color: _ShiftsPalette.textPrimary,
+                          height: 1.25,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: _ShiftsPalette.textMuted,
+                          height: 1.35,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    _StatusBadge(completed: isCompleted),
-                    const SizedBox(height: 6),
                     Text(
-                      title,
+                      payLabel,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: isCompleted ? 14 : 16,
-                        color: _ShiftsPalette.textPrimary,
-                        height: 1.25,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
                         fontSize: 12,
-                        color: _ShiftsPalette.textMuted,
-                        height: 1.35,
+                        fontWeight: FontWeight.w800,
+                        color: isCompleted
+                            ? _ShiftsPalette.textPrimary
+                            : _ShiftsPalette.gold,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      payCaption,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: _ShiftsPalette.textMuted,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                hoursLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: isCompleted
-                      ? _ShiftsPalette.textPrimary
-                      : _ShiftsPalette.gold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Divider(
-            height: 1,
-            color: BananiTabPalette.border.withValues(
-              alpha: isCompleted ? 0.35 : 0.5,
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _MetaRow(
-                  icon: Icons.calendar_today_rounded,
-                  label: isCompleted ? shortDateLabel : dateLabel,
-                ),
+            const SizedBox(height: 12),
+            Divider(
+              height: 1,
+              color: BananiTabPalette.border.withValues(
+                alpha: isCompleted ? 0.35 : 0.5,
               ),
-              if (!isCompleted)
-                TextButton(
-                  onPressed: () => repo.completeShift(
-                    shiftId: shift.id,
-                    employerUid: employerUid,
-                    hoursWorked: shift.hoursWorked > 0 ? shift.hoursWorked : 8,
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: _ShiftsPalette.gold,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                  child: const Text(
-                    'Mark completed',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _MetaRow(
+                    icon: Icons.calendar_today_rounded,
+                    label: isCompleted ? shortDateLabel : dateLabel,
                   ),
                 ),
+                if (!isCompleted && timeLabel != null)
+                  Expanded(
+                    child: _MetaRow(
+                      icon: Icons.schedule_rounded,
+                      label: timeLabel,
+                      alignEnd: true,
+                    ),
+                  )
+                else if (isCompleted)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        shift.paymentStatus == ShiftPaymentStatus.paid
+                            ? Icons.check_circle_rounded
+                            : Icons.hourglass_bottom_rounded,
+                        size: 14,
+                        color: shift.paymentStatus == ShiftPaymentStatus.paid
+                            ? _ShiftsPalette.emerald
+                            : _ShiftsPalette.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        shift.paymentStatus == ShiftPaymentStatus.paid
+                            ? 'Funds Released'
+                            : shift.paymentStatus == ShiftPaymentStatus.processing
+                                ? 'Processing'
+                                : 'Awaiting payment',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: shift.paymentStatus == ShiftPaymentStatus.paid
+                              ? _ShiftsPalette.emerald
+                              : _ShiftsPalette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            if (isCompleted &&
+                employerUid?.trim().isNotEmpty == true &&
+                shift.workerUid.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ShiftRatingAction(
+                shift: shift,
+                raterUid: employerUid!.trim(),
+                rateeUid: shift.workerUid.trim(),
+              ),
             ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  String _payLabel() {
+    final rateLabel = shift.payRateLabel.trim();
+    if (rateLabel.isNotEmpty) return rateLabel;
+    final amount = shift.totalPay > 0
+        ? shift.totalPay
+        : (shift.hourlyRate > 0 && shift.hoursWorked > 0
+            ? shift.hourlyRate * shift.hoursWorked
+            : shift.hourlyRate);
+    if (amount <= 0) {
+      return shift.hoursWorked > 0
+          ? '${shift.hoursWorked.toStringAsFixed(1)} hrs'
+          : '—';
+    }
+    return '\$${amount.toStringAsFixed(2)}';
+  }
+
+  String? _timeRangeLabel() {
+    final start = shift.shiftStartAt;
+    final end = shift.shiftEndAt;
+    if (start != null && end != null) {
+      final endAt = end.isAfter(start) ? end : end.add(const Duration(days: 1));
+      return '${DateFormat.jm().format(start)} – ${DateFormat.jm().format(endAt)}';
+    }
+    final schedule = shift.scheduleLabel.trim();
+    if (schedule.isNotEmpty) return schedule;
+    final jobSchedule = job?.schedule.trim() ?? '';
+    return jobSchedule.isNotEmpty ? jobSchedule : null;
+  }
+
+  String _payCaption() {
+    if (shift.payRateLabel.trim().isNotEmpty) {
+      return completedStyle ? 'Pay' : 'Shift pay';
+    }
+    if (shift.hoursWorked > 0 && shift.payRateLabel.trim().isEmpty) {
+      return '${shift.hoursWorked.toStringAsFixed(1)} hrs';
+    }
+    if (completedStyle) {
+      return shift.paymentStatus == ShiftPaymentStatus.paid ? 'Paid' : 'Total';
+    }
+    return 'Estimated Pay';
   }
 
   String _resolveTitle() {
@@ -457,10 +537,21 @@ class _EmployerShiftTileCard extends StatelessWidget {
     return 'Shift';
   }
 
-  String _resolveSubtitle() {
-    final worker = shift.workerUid.trim();
-    if (worker.isNotEmpty) {
-      return 'Worker • ${worker.length > 10 ? '${worker.substring(0, 10)}…' : worker}';
+  String _resolveSubtitle(WidgetRef ref) {
+    final workerUid = shift.workerUid.trim();
+    if (workerUid.isEmpty) return 'Matched worker';
+    final name = ref
+            .watch(
+              chatParticipantDisplayNameProvider((
+                participantUid: workerUid,
+                workerUid: workerUid,
+                employerUid: employerUid,
+              )),
+            )
+            .valueOrNull ??
+        '';
+    if (name.trim().isNotEmpty) {
+      return name.trim();
     }
     return 'Matched worker';
   }
@@ -482,7 +573,7 @@ class _StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        completed ? 'COMPLETED' : 'ACTIVE',
+        completed ? 'COMPLETED' : 'IN PROGRESS',
         style: TextStyle(
           fontSize: 9,
           fontWeight: FontWeight.w800,
@@ -495,20 +586,28 @@ class _StatusBadge extends StatelessWidget {
 }
 
 class _MetaRow extends StatelessWidget {
-  const _MetaRow({required this.icon, required this.label});
+  const _MetaRow({
+    required this.icon,
+    required this.label,
+    this.alignEnd = false,
+  });
 
   final IconData icon;
   final String label;
+  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment:
+          alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
       children: [
         Icon(icon, size: 14, color: _ShiftsPalette.textMuted),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
             label,
+            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
             style: const TextStyle(
               fontSize: 12,
               color: _ShiftsPalette.textMuted,

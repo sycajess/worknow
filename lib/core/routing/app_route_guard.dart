@@ -29,7 +29,10 @@ import '../../work_now_landing.dart';
 
 class AppRouteGuard {
   const AppRouteGuard._();
-  static const String _seedAdminEmail = 'worknowco@admin.com';
+  static const Set<String> _seedAdminEmails = {
+    'main@worknow.com',
+    'support@worknow.com',
+  };
 
   static String? _cachedRoleUid;
   static AppUserRole? _cachedRole;
@@ -238,6 +241,6 @@ class AppRouteGuard {
 
   static bool _isSeedAdmin(User user) {
     final email = user.email?.trim().toLowerCase() ?? '';
-    return email == _seedAdminEmail;
+    return _seedAdminEmails.contains(email);
   }
 }

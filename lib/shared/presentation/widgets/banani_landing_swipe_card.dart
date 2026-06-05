@@ -10,14 +10,38 @@ class BananiLandingSwipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      _primaryAsset,
-      fit: BoxFit.contain,
-      width: double.infinity,
-      height: double.infinity,
-      alignment: Alignment.center,
-      errorBuilder: (_, __, ___) => const _LandingImagePlaceholder(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = _finiteDimension(
+          constraints.maxWidth,
+          fallback: 320,
+        );
+        final height = _finiteDimension(
+          constraints.maxHeight,
+          fallback: width * 4 / 3,
+        );
+
+        return SizedBox(
+          width: width,
+          height: height,
+          child: Image.asset(
+            _primaryAsset,
+            fit: BoxFit.cover,
+            width: width,
+            height: height,
+            alignment: Alignment.center,
+            errorBuilder: (_, __, ___) => const _LandingImagePlaceholder(),
+          ),
+        );
+      },
     );
+  }
+
+  static double _finiteDimension(double value, {required double fallback}) {
+    if (!value.isFinite || value <= 0) {
+      return fallback;
+    }
+    return value;
   }
 }
 

@@ -12,6 +12,8 @@ Stream<T> firestoreMapQuery<T>({
   Duration webPollInterval = const Duration(seconds: 3),
   /// On web, emitted synchronously on listen before the first queued Firestore read.
   T? webImmediateValue,
+  /// On web, try local persistence before the first server round-trip.
+  bool webFirstFetchPreferCache = false,
 }) {
   if (!kIsWeb) {
     return query
@@ -41,7 +43,7 @@ Stream<T> firestoreMapQuery<T>({
       if (webImmediateValue != null) {
         controller.add(webImmediateValue);
       }
-      unawaited(emit(preferCache: false));
+      unawaited(emit(preferCache: webFirstFetchPreferCache));
       timer = Timer.periodic(webPollInterval, (_) {
         unawaited(emit(preferCache: true));
       });

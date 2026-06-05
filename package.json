@@ -16,7 +16,9 @@
     "unseed:gcloud": "node seed/unseed.js --gcloud-user",
     "unseed:dry-run": "node seed/unseed.js --gcloud-user --dry-run",
     "unseed:firestore": "node seed/unseed.js --skip-auth",
-    "unseed:firestore:gcloud": "node seed/unseed.js --gcloud-user --skip-auth"
+    "unseed:firestore:gcloud": "node seed/unseed.js --gcloud-user --skip-auth",
+    "seed:admin": "node seed/seed-admin.js",
+    "seed:admin:gcloud": "node seed/seed-admin.js --gcloud-user"
   },
   "dependencies": {
     "@google-cloud/firestore": "^7.11.6",

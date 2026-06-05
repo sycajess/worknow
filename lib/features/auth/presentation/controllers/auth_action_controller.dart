@@ -9,6 +9,7 @@ import '../../domain/repositories/auth_repository.dart';
 import '../providers/auth_providers.dart';
 import '../providers/onboarding_role_provider.dart';
 import '../providers/pending_sign_up_name_provider.dart';
+import '../providers/sign_up_terms_accepted_provider.dart';
 import '../utils/auth_error_message_mapper.dart';
 final authActionControllerProvider =
     AutoDisposeAsyncNotifierProvider<AuthActionController, void>(
@@ -91,12 +92,15 @@ class AuthActionController extends AutoDisposeAsyncNotifier<void> {
 
       final existingProfile = await _repository.getUserProfile(currentUser.uid);
       final now = DateTime.now();
+      final pendingLegalAcceptance = ref.read(signUpLegalAcceptanceProvider);
       final profile = UserProfile(
         uid: currentUser.uid,
         email: currentUser.email!,
         role: role,
         createdAt: existingProfile?.createdAt ?? now,
         updatedAt: now,
+        legalAcceptance:
+            existingProfile?.legalAcceptance ?? pendingLegalAcceptance,
       );
 
       await _repository.upsertUserProfile(profile);

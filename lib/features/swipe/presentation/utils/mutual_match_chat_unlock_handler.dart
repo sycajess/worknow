@@ -9,22 +9,23 @@ Future<void> ensureChatUnlockedForMatchDoc({
   required WidgetRef ref,
   required String matchId,
   required String currentUid,
-  required bool isWorker,
+  bool refreshLists = true,
 }) async {
   final trimmedMatchId = matchId.trim();
   final trimmedUid = currentUid.trim();
   if (trimmedMatchId.isEmpty || trimmedUid.isEmpty) return;
 
-  refreshAfterMatchRealtime(ref, isWorker: isWorker);
   try {
     await ref.read(mutualMatchChatUnlockProvider).ensureChatUnlockedForMatch(
           matchId: trimmedMatchId,
           requesterUid: trimmedUid,
         );
-    refreshAfterMatchRealtime(ref, isWorker: isWorker);
   } catch (_) {
     // Conversation may already exist from Cloud Functions; refresh list anyway.
-    refreshAfterMatchRealtime(ref, isWorker: isWorker);
+  } finally {
+    if (refreshLists) {
+      refreshAfterMatchRealtime(ref);
+    }
   }
 }
 

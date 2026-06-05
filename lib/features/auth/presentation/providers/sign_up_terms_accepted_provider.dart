@@ -1,4 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Set to true after the user accepts terms on [TermsAndConditionsPage].
-final signUpTermsAcceptedProvider = StateProvider<bool>((ref) => false);
+import '../../domain/models/legal_acceptance.dart';
+
+/// Set when the user accepts terms on [TermsAndConditionsPage] before sign-up.
+final signUpLegalAcceptanceProvider = StateProvider<LegalAcceptance?>(
+  (ref) => null,
+);

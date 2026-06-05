@@ -26,12 +26,14 @@ class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     required this.message,
     super.key,
+    this.secondaryMessage,
     this.retryLabel = 'Retry',
     this.actionIcon,
     this.onRetry,
   });
 
   final String message;
+  final String? secondaryMessage;
   final String retryLabel;
   final IconData? actionIcon;
   final VoidCallback? onRetry;
@@ -43,6 +45,19 @@ class AppEmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(message, textAlign: TextAlign.center),
+          if (secondaryMessage != null && secondaryMessage!.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              secondaryMessage!.trim(),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.55),
+                  ),
+            ),
+          ],
           if (onRetry != null) ...[
             const SizedBox(height: 12),
             if (actionIcon != null)

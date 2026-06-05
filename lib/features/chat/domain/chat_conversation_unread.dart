@@ -95,6 +95,37 @@ abstract final class ChatConversationUnread {
         .length;
   }
 
+  /// Match threads with no messages yet (shown in "New matches" row).
+  static bool isNewMatchThread({required ChatConversation conversation}) {
+    return conversation.lastMessageText == null;
+  }
+
+  static int countNewMatchThreads({
+    required List<ChatConversation> conversations,
+    required DateTime? tabSeenAt,
+  }) {
+    return conversations.where((conversation) {
+      if (!isNewMatchThread(conversation: conversation)) return false;
+      if (tabSeenAt == null) return true;
+      return conversation.updatedAt.isAfter(tabSeenAt);
+    }).length;
+  }
+
+  static int countChatTabBadge({
+    required List<ChatConversation> conversations,
+    required String currentUid,
+    required DateTime? tabSeenAt,
+  }) {
+    return countUnreadConversations(
+          conversations: conversations,
+          currentUid: currentUid,
+        ) +
+        countNewMatchThreads(
+          conversations: conversations,
+          tabSeenAt: tabSeenAt,
+        );
+  }
+
   static String previewForList({
     required ChatConversation conversation,
     required String currentUid,

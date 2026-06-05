@@ -4,7 +4,9 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:firebase_storage/firebase_storage.dart";
 
 import "../../../auth/presentation/providers/auth_providers.dart";
+import "../../data/chat_conversations_watch.dart";
 import "../../data/repositories/chat_presence_repository.dart";
+import "../../domain/models/chat_conversation.dart";
 import "../../data/repositories/firebase_chat_repository.dart";
 import "../../data/services/chat_participant_avatar_resolver.dart";
 import "../../data/services/chat_participant_display_name_resolver.dart";
@@ -52,6 +54,19 @@ final chatParticipantAvatarProvider = FutureProvider.family<String?,
 final chatRepositoryProvider = Provider<ChatRepository>(
   (ref) => FirebaseChatRepository(ref.watch(firebaseFirestoreProvider)),
 );
+
+/// Single live conversation list for the signed-in user (worker or employer).
+final chatConversationsProvider = StreamProvider<List<ChatConversation>>((ref) {
+  ref.keepAlive();
+  final user = ref.watch(authStateChangesProvider).valueOrNull;
+  if (user == null) {
+    return Stream<List<ChatConversation>>.value(const []);
+  }
+  return watchConversationsWithCache(
+    repository: ref.watch(chatRepositoryProvider),
+    requesterUid: user.uid,
+  );
+});
 
 final chatPresenceRepositoryProvider = Provider<ChatPresenceRepository>(
   (ref) => ChatPresenceRepository(ref.watch(firebaseFirestoreProvider)),

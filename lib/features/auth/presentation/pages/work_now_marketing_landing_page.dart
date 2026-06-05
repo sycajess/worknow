@@ -184,11 +184,13 @@ class _WorkNowMarketingLandingPageState
                                 child: const BananiMobileLandingSwipeBrand(),
                               ),
                             if (unfold > 0.12)
-                              Opacity(
-                                opacity: imageT,
-                                child: Transform.scale(
-                                  scale: 0.76 + imageT * 0.24,
-                                  child: const BananiLandingSwipeCard(),
+                              Positioned.fill(
+                                child: Opacity(
+                                  opacity: imageT,
+                                  child: Transform.scale(
+                                    scale: 0.76 + imageT * 0.24,
+                                    child: const BananiLandingSwipeCard(),
+                                  ),
                                 ),
                               ),
                           ],

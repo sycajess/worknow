@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/media/media_image_compress.dart';
+import '../../../../core/media/profile_video_poster.dart';
+import '../../../../core/media/profile_video_upload_result.dart';
 import '../../presentation/providers/worker_profile_providers.dart';
 
 /// Uploads worker profile photos to Firebase Storage (`worker_profiles/{uid}/photos/`).
@@ -118,7 +120,7 @@ class WorkerProfilePhotoStorageService {
     );
   }
 
-  Future<String> pickAndUploadProfileVideo({
+  Future<ProfileVideoUploadResult> pickAndUploadProfileVideo({
     required String uid,
     required ImageSource source,
     void Function(double progress)? onProgress,
@@ -130,12 +132,16 @@ class WorkerProfilePhotoStorageService {
     }
     onProgress?.call(0.1);
     final bytes = await file.readAsBytes();
+    final posterBytes = await generateProfileVideoPoster(
+      bytes,
+      fileName: file.name,
+    );
     // Do not use [_extension] here — it maps unknown types to `jpg`, which
     // violates Storage rules for `worker_profiles/.../videos/` (mp4|mov only).
     final ext = _videoStorageFileExtension(file.name);
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
     final storage = _ref.read(firebaseStorageProvider);
-    final path =
-        'worker_profiles/$uid/videos/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final path = 'worker_profiles/$uid/videos/$timestamp.$ext';
     final refStorage = storage.ref().child(path);
     final task = refStorage.putData(
       bytes,
@@ -145,16 +151,41 @@ class WorkerProfilePhotoStorageService {
     subscription = task.snapshotEvents.listen((snapshot) {
       final total = snapshot.totalBytes;
       if (total > 0) {
-        onProgress?.call(snapshot.bytesTransferred / total);
+        onProgress?.call(0.1 + (snapshot.bytesTransferred / total) * 0.75);
       }
     });
     try {
       await task;
+      final videoUrl = await refStorage.getDownloadURL();
+      String? posterUrl;
+      if (posterBytes != null && posterBytes.isNotEmpty) {
+        posterUrl = await _uploadVideoPoster(
+          uid: uid,
+          timestamp: timestamp,
+          bytes: posterBytes,
+        );
+        onProgress?.call(0.95);
+      }
       onProgress?.call(1);
-      return refStorage.getDownloadURL();
+      return ProfileVideoUploadResult(videoUrl: videoUrl, posterUrl: posterUrl);
     } finally {
       await subscription.cancel();
     }
+  }
+
+  Future<String> _uploadVideoPoster({
+    required String uid,
+    required int timestamp,
+    required Uint8List bytes,
+  }) async {
+    final storage = _ref.read(firebaseStorageProvider);
+    final path = 'worker_profiles/$uid/photos/video_poster_$timestamp.jpg';
+    final refStorage = storage.ref().child(path);
+    await refStorage.putData(
+      bytes,
+      SettableMetadata(contentType: 'image/jpeg'),
+    );
+    return refStorage.getDownloadURL();
   }
 
   Future<String> pickCompressAndUpload({
@@ -182,6 +213,34 @@ class WorkerProfilePhotoStorageService {
       await _ref.read(firebaseStorageProvider).refFromURL(trimmed).delete();
     } catch (_) {
       // Best-effort cleanup.
+    }
+  }
+
+  /// Backfills a missing showcase video poster from an existing Storage URL.
+  Future<String?> backfillPosterForVideoUrl({
+    required String uid,
+    required String videoUrl,
+  }) async {
+    final trimmedUrl = videoUrl.trim();
+    if (trimmedUrl.isEmpty) return null;
+
+    try {
+      final ref = _ref.read(firebaseStorageProvider).refFromURL(trimmedUrl);
+      final bytes = await ref.getData(25 * 1024 * 1024);
+      if (bytes == null || bytes.isEmpty) return null;
+      final posterBytes = await generateProfileVideoPoster(
+        bytes,
+        fileName: ref.name,
+      );
+      if (posterBytes == null || posterBytes.isEmpty) return null;
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      return _uploadVideoPoster(
+        uid: uid,
+        timestamp: timestamp,
+        bytes: posterBytes,
+      );
+    } catch (_) {
+      return null;
     }
   }
 

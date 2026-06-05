@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/firestore/firestore_snapshot_watch.dart';
 import '../../../core/firestore/firestore_stream_helpers.dart';
 import '../domain/models/in_app_notification.dart';
+import 'in_app_notifications_list_cache.dart';
 
 class FirebaseInAppNotificationRepository {
   FirebaseInAppNotificationRepository(this._firestore);
@@ -17,6 +18,9 @@ class FirebaseInAppNotificationRepository {
   }
 
   Stream<List<InAppNotification>> watchForUid(String uid, {int limit = 50}) {
+    final cached =
+        InAppNotificationsListCache.instance.get(uid.trim()) ??
+        const <InAppNotification>[];
     return firestoreStreamOrEmptyOnPermissionDenied(
       firestoreMapQuery<List<InAppNotification>>(
         query: _collection(uid)
@@ -25,11 +29,16 @@ class FirebaseInAppNotificationRepository {
         mapper: (snapshot) => snapshot.docs
             .map((doc) => InAppNotification.fromMap(doc.data(), id: doc.id))
             .toList(growable: false),
+        webImmediateValue: cached,
+        webFirstFetchPreferCache: true,
+        webPollInterval: const Duration(seconds: 8),
       ),
-      const <InAppNotification>[],
+      cached,
     );
   }
 
+  /// Prefer deriving unread count from [watchForUid] to avoid a second query.
+  @Deprecated('Use unreadCountFromNotifications on the list stream instead.')
   Stream<int> watchUnreadCount(String uid) {
     return firestoreStreamOrEmptyOnPermissionDenied(
       firestoreMapQuery<int>(

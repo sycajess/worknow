@@ -1,0 +1,46 @@
+@theme {
+  /* used via utility-classes, bg-background, text-primary, and many more */
+  --color-background: #0c0c0e;
+  --color-foreground: #f2f0f0;
+  --color-border: #2a2a2e;
+  --color-input: #1a1a1f;
+  --color-primary: #f72585;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #1a1a1f;
+  --color-secondary-foreground: #f2f0f0;
+  --color-muted: #1e1e24;
+  --color-muted-foreground: #737380;
+  --color-accent: #00c9b1;
+  --color-accent-foreground: #0c0c0e;
+  --color-card: #13131a;
+  --color-card-foreground: #f2f0f0;
+  --color-pink-light: #ff6eb4;
+  --color-pink-glow: rgba(247,37,133,0.18);
+  --color-cyan-glow: rgba(0,201,177,0.15);
+
+  /* DO NOT REMOVE: these radius variables are required by the theme editor. */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
+
+  /* DONT CHANGE OR REMOVE THIS VARIABLE */
+  --radius: var(--radius-sm);
+
+  /* DO NOT REMOVE: these font variables are required by the theme editor. */
+  /* available fonts: "Inter", "DM Sans", "Nunito", "PT Serif", "Space Grotesk", "IBM Plex Mono", "IBM Plex Sans", "Roboto Slab", "Geist", "Shantell Sans" */
+  --font-body: Space Grotesk;
+  --font-headings: Space Grotesk;
+
+  /* Add and change text sizes as you see fit */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+  --text-4xl: 40px;
+  --text-5xl: 56px;
+  --text-6xl: 72px;
+}

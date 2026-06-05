@@ -13,6 +13,7 @@ import '../../../auth/presentation/pages/employer_home_page.dart';
 import '../../../auth/presentation/pages/worker_home_page.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../chat/presentation/providers/chat_providers.dart';
+import '../providers/mutual_match_providers.dart';
 import '../../../../shared/presentation/widgets/banani_onboarding_widgets.dart';
 import '../mutual_match_celebration_session.dart';
 
@@ -48,6 +49,8 @@ class _MutualMatchCelebrationOverlayState
     extends State<MutualMatchCelebrationOverlay>
     with TickerProviderStateMixin {
   static const _autoDismiss = Duration(seconds: 14);
+  static const _matchPink = Color(0xFFEC4899);
+  static const _matchPinkLight = Color(0xFFFF6B8B);
 
   late final AnimationController _entryController;
   late final AnimationController _meetController;
@@ -114,39 +117,54 @@ class _MutualMatchCelebrationOverlayState
     _dismissTimer?.cancel();
     if (!mounted) return;
 
-    if (widget.chatUnlocked && widget.matchId.isNotEmpty) {
-      final container = ProviderScope.containerOf(context);
-      final authUid = container.read(authRepositoryProvider).getCurrentUser()?.uid;
-      if (authUid != null && authUid.isNotEmpty) {
-        try {
-          final conversation = await container
-              .read(chatRepositoryProvider)
-              .fetchConversationByMatchId(
-                matchId: widget.matchId,
-                requesterUid: authUid,
-              );
-          if (!mounted) return;
-          _dismissed = true;
-          Navigator.of(context).pop();
-          if (widget.isWorker) {
-            context.go(WorkerHomePage.routeWithTab(WorkerHomePage.tabMessages));
-          } else {
-            context.go(EmployerHomePage.routeWithTab(EmployerHomePage.tabChat));
-          }
-          if (conversation != null) {
-            final chatName =
-                widget.isWorker ? widget.rightLabel : widget.leftLabel;
-            context.push(
-              '/chat/${conversation.id}?name=${Uri.encodeComponent(chatName)}',
-            );
-          }
-          return;
-        } catch (_) {
-          // Fall through to messages tab only.
-        }
-      }
+    final container = ProviderScope.containerOf(context);
+    final authUid = container.read(authRepositoryProvider).getCurrentUser()?.uid;
+    if (authUid == null || authUid.isEmpty || widget.matchId.isEmpty) {
+      _navigateToMessagesTab();
+      return;
     }
 
+    try {
+      await container.read(mutualMatchChatUnlockProvider).ensureChatUnlockedForMatch(
+            matchId: widget.matchId,
+            requesterUid: authUid,
+          );
+
+      final conversation = await container
+          .read(chatRepositoryProvider)
+          .fetchConversationByMatchId(
+            matchId: widget.matchId,
+            requesterUid: authUid,
+          );
+
+      if (conversation == null) {
+        _navigateToMessagesTab();
+        return;
+      }
+
+      if (!mounted) return;
+      _dismissed = true;
+      Navigator.of(context).pop();
+
+      final chatName = widget.isWorker ? widget.rightLabel : widget.leftLabel;
+      final homeRoute = widget.isWorker
+          ? WorkerHomePage.routeWithTab(WorkerHomePage.tabMessages)
+          : EmployerHomePage.routeWithTab(EmployerHomePage.tabChat);
+      final chatRoute =
+          '/chat/${conversation.id}?name=${Uri.encodeComponent(chatName)}';
+
+      context.go(homeRoute);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        context.push(chatRoute);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _navigateToMessagesTab();
+    }
+  }
+
+  void _navigateToMessagesTab() {
     _dismissed = true;
     Navigator.of(context).pop();
     if (widget.isWorker) {
@@ -204,8 +222,8 @@ class _MutualMatchCelebrationOverlayState
                           child: ShaderMask(
                             shaderCallback: (bounds) => const LinearGradient(
                               colors: [
-                                WorkNowBananiPalette.primary,
-                                Color(0xFFFF6B8B),
+                                _matchPinkLight,
+                                _matchPink,
                                 Colors.white,
                               ],
                             ).createShader(bounds),
@@ -257,8 +275,7 @@ class _MutualMatchCelebrationOverlayState
                                       shape: BoxShape.circle,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: WorkNowBananiPalette.primary
-                                              .withValues(alpha: 0.35),
+                                          color: _matchPink.withValues(alpha: 0.4),
                                           blurRadius: 48,
                                           spreadRadius: 8,
                                         ),
@@ -339,10 +356,10 @@ class _MutualMatchCelebrationOverlayState
 
   List<Widget> _floatingConfetti(double t) {
     const colors = [
-      WorkNowBananiPalette.primary,
-      Color(0xFFFF6B8B),
+      _matchPinkLight,
+      _matchPink,
       Colors.white,
-      Color(0xFFFBBF24),
+      Color(0xFFF472B6),
       Color(0xFF38BDF8),
     ];
     return List.generate(18, (i) {
@@ -371,10 +388,10 @@ class _MutualMatchCelebrationOverlayState
     if (progress < 0.4) return const [];
     final t = ((progress - 0.4) / 0.6).clamp(0.0, 1.0);
     const colors = [
-      WorkNowBananiPalette.primary,
-      Color(0xFFFF6B8B),
+      _matchPinkLight,
+      _matchPink,
       Colors.white,
-      Color(0xFFFBBF24),
+      Color(0xFFF472B6),
     ];
     return List.generate(10, (i) {
       final angle = (i / 10) * math.pi * 2;
@@ -405,10 +422,12 @@ class _MatchAvatar extends StatelessWidget {
   final String label;
 
   static const _avatarGradient = LinearGradient(
-    colors: [Color(0xFFFFD700), Color(0xFFFF6B35)],
+    colors: [Color(0xFFFF6B8B), Color(0xFFEC4899)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
+
+  static const _matchPink = Color(0xFFEC4899);
 
   String get _initials {
     final parts = label
@@ -438,7 +457,7 @@ class _MatchAvatar extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: WorkNowBananiPalette.primary,
+              color: _matchPink,
               width: 3,
             ),
             boxShadow: const [

@@ -1,5 +1,5 @@
 import {setGlobalOptions} from "firebase-functions";
-import {onDocumentCreated, onDocumentUpdated} from "firebase-functions/v2/firestore";
+import {onDocumentCreated, onDocumentDeleted, onDocumentUpdated} from "firebase-functions/v2/firestore";
 import {onCall, onRequest, HttpsError} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {defineSecret} from "firebase-functions/params";
@@ -29,6 +29,14 @@ import {
   STRIPE_SECRET_KEY,
   STRIPE_WEBHOOK_SECRET,
 } from "./stripeBilling.js";
+import {
+  initializeShiftRatingReminders,
+  processDueShiftRatingReminders as runDueShiftRatingReminders,
+} from "./shiftRatingReminders.js";
+import {
+  cleanupEmployerArtifacts,
+  maybeCleanupRemovedEmployer,
+} from "./employerAccountCleanup.js";
 
 setGlobalOptions({
   maxInstances: 10,
@@ -117,6 +125,9 @@ type ShiftLogEvent = {
   paymentStatus?: string;
   hoursWorked?: number;
   totalPay?: number;
+  shiftStartAt?: unknown;
+  shiftEndAt?: unknown;
+  startedAt?: unknown;
 };
 
 type DeepLinkPayload = {
@@ -196,6 +207,14 @@ function toAgoraChannelName(conversationId: string): string {
 
 function chatRoutePath(conversationId: string): string {
   return `/chat/${trimmed(conversationId)}`;
+}
+
+function conversationDocIdFromMatchId(matchId: string): string {
+  const key = normalized(matchId)
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `conversation_${key}`;
 }
 
 async function createNotificationEventForTarget(input: {
@@ -328,6 +347,36 @@ export const evaluateMutualMatchOnSwipeLike = onDocumentCreated(
   },
 );
 
+export const cleanupEmployerOnAccountStatusChange = onDocumentUpdated(
+  {
+    document: "users/{userUid}",
+    database: FIRESTORE_DATABASE_ID,
+  },
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!after) return;
+    await maybeCleanupRemovedEmployer(
+      firestoreDb(),
+      before,
+      after,
+      trimmed(event.params.userUid),
+    );
+  },
+);
+
+export const cleanupEmployerOnProfileDelete = onDocumentDeleted(
+  {
+    document: "employer_profiles/{employerUid}",
+    database: FIRESTORE_DATABASE_ID,
+  },
+  async (event) => {
+    const employerUid = trimmed(event.params.employerUid);
+    if (!employerUid) return;
+    await cleanupEmployerArtifacts(firestoreDb(), employerUid);
+  },
+);
+
 /** Callable fallback so either side can trigger match evaluation after a like is saved. */
 export const evaluateMutualMatch = onCall({
   cors: [
@@ -375,6 +424,66 @@ export const evaluateMutualMatch = onCall({
     });
     throw new HttpsError("internal", "MATCH_EVALUATION_FAILED");
   }
+});
+
+export const repairConversationForMatch = onCall(async (request) => {
+  const uid = trimmed(request.auth?.uid);
+  if (!uid) {
+    throw permissionDenied("AUTH_REQUIRED");
+  }
+
+  const data = (request.data ?? {}) as { matchId?: string };
+  const matchId = trimmed(data.matchId);
+  if (!matchId) {
+    throw invalidArgument("INVALID_MATCH_ID");
+  }
+
+  const db = firestoreDb();
+  const matchRef = db.collection("matches").doc(matchId);
+  const matchSnap = await matchRef.get();
+  if (!matchSnap.exists) {
+    throw notFound("MATCH_NOT_FOUND");
+  }
+
+  const match = matchSnap.data() ?? {};
+  const workerUid = trimmed(match.workerUid as string | undefined);
+  const employerUid = trimmed(match.employerUid as string | undefined);
+  if (!workerUid || !employerUid) {
+    throw failedPrecondition("MATCH_PARTICIPANTS_MISSING");
+  }
+  if (uid !== workerUid && uid !== employerUid) {
+    throw permissionDenied("NOT_A_MATCH_PARTICIPANT");
+  }
+
+  const conversationId = conversationDocIdFromMatchId(matchId);
+  const conversationRef = db.collection("conversations").doc(conversationId);
+  const payload: Record<string, unknown> = {
+    id: conversationId,
+    matchId,
+    participantUids: [workerUid, employerUid],
+    workerUid,
+    employerUid,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  const existing = await conversationRef.get();
+  if (!existing.exists) {
+    await conversationRef.set({
+      ...payload,
+      readMarkers: {
+        [workerUid]: null,
+        [employerUid]: null,
+      },
+      createdAt: FieldValue.serverTimestamp(),
+    }, {merge: true});
+  } else {
+    await conversationRef.set(payload, {merge: true});
+  }
+
+  return {
+    ok: true,
+    conversationId,
+    matchId,
+  };
 });
 
 export const submitSwipeDecision = onCall(async (request) => {
@@ -1423,6 +1532,18 @@ export const createShiftSentNotification = onDocumentCreated(
         chatRoutePath(conversationId) :
         "/worker/home?tab=work",
     });
+
+    await initializeShiftRatingReminders(firestoreDb(), {
+      shiftId,
+      matchId,
+      jobId: trimmed(data.jobId),
+      conversationId,
+      employerUid,
+      workerUid,
+      shiftStartAt: data.shiftStartAt,
+      shiftEndAt: data.shiftEndAt,
+      startedAt: data.startedAt,
+    });
   },
 );
 
@@ -1790,6 +1911,17 @@ export const buildSwipeFeedOnSyncRequest = onDocumentUpdated(
   },
 );
 
+export const processShiftRatingRemindersScheduled = onSchedule(
+  {
+    schedule: "every 24 hours",
+    timeZone: "UTC",
+    retryCount: 1,
+  },
+  async () => {
+    await runDueShiftRatingReminders(firestoreDb());
+  },
+);
+
 export const rebuildStaleSwipeFeedsScheduled = onSchedule(
   {
     schedule: "every 6 hours",
@@ -1927,7 +2059,8 @@ export const stripeWebhook = onRequest(
   {
     secrets: [STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET],
     cors: false,
-    invoker: "public",
+    // Do not set invoker: "public" — org policy blocks allUsers IAM bindings.
+    // Public access is enabled via Cloud Run invoker IAM check disabled instead.
   },
   async (req, res) => {
     if (req.method !== "POST") {

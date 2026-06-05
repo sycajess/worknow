@@ -20,6 +20,7 @@ class WorkerProfile {
     this.documents = const <Map<String, dynamic>>[],
     this.showcasePhotoUrls = const <String>[],
     this.showcaseVideoUrls = const <String>[],
+    this.showcaseVideoPosterUrls = const <String>[],
   });
 
   final String uid;
@@ -53,6 +54,7 @@ class WorkerProfile {
   /// Hospitality gallery photos in Storage (`worker_profiles/{uid}/photos/showcase_*`).
   final List<String> showcasePhotoUrls;
   final List<String> showcaseVideoUrls;
+  final List<String> showcaseVideoPosterUrls;
 
   /// Full display name (also stored as `name` in Firestore for legacy readers).
   String get displayName {
@@ -87,6 +89,7 @@ class WorkerProfile {
     List<Map<String, dynamic>>? documents,
     List<String>? showcasePhotoUrls,
     List<String>? showcaseVideoUrls,
+    List<String>? showcaseVideoPosterUrls,
     bool clearPhotoUrl = false,
     bool clearVideoUrl = false,
     bool clearActivatedAt = false,
@@ -115,6 +118,8 @@ class WorkerProfile {
       documents: documents ?? this.documents,
       showcasePhotoUrls: showcasePhotoUrls ?? this.showcasePhotoUrls,
       showcaseVideoUrls: showcaseVideoUrls ?? this.showcaseVideoUrls,
+      showcaseVideoPosterUrls:
+          showcaseVideoPosterUrls ?? this.showcaseVideoPosterUrls,
     );
   }
 }

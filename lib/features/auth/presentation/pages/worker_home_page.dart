@@ -4,22 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../chat/domain/models/chat_conversation.dart';
-
 import '../../../../core/ui/app_bottom_nav_icons.dart';
 import '../../../../core/ui/app_tab_labels.dart';
 import '../../../../shared/presentation/widgets/banani_web_app_shell.dart';
 import '../../../../shared/presentation/widgets/curved_notch_bottom_nav_bar.dart';
 import '../../../../shared/presentation/widgets/lazy_indexed_tab_stack.dart';
-import '../providers/auth_providers.dart';
 import '../providers/worker_nav_badge_providers.dart';
 import 'worker_messages_page.dart';
 import '../../../worker_profile/presentation/pages/worker_profile_summary_page.dart';
 import '../../../worker_profile/presentation/providers/worker_profile_providers.dart';
 import '../../../worker_profile/presentation/services/worker_onboarding_profile_persist.dart';
-import '../../../chat/data/chat_conversations_list_cache.dart';
-import '../../../chat/data/chat_conversations_watch.dart';
-import '../../../chat/presentation/providers/chat_providers.dart';
 import '../../../contracts_payroll/presentation/pages/worker_contracts_payroll_page.dart';
 import '../../../swipe/presentation/models/swipe_discovery_mode.dart';
 import '../../../swipe/presentation/pages/worker_job_swipe_page.dart';
@@ -53,7 +47,6 @@ class WorkerHomePage extends ConsumerStatefulWidget {
 class _WorkerHomePageState extends ConsumerState<WorkerHomePage> {
   int _currentIndex = discoverNavIndex;
   String? _appliedRouteTab;
-  StreamSubscription<List<ChatConversation>>? _chatWarmSubscription;
 
   /// Discover is the center tab (curved notch highlight).
   static const int discoverNavIndex = 2;
@@ -67,23 +60,6 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage> {
       WorkerHomePage.tabProfile => 4,
       _ => discoverNavIndex,
     };
-  }
-
-  void _warmChatListForCurrentUser() {
-    final uid = ref.read(authRepositoryProvider).getCurrentUser()?.uid;
-    if (uid == null || uid.isEmpty) return;
-    ChatConversationsListCache.instance.put(uid, const []);
-    _chatWarmSubscription?.cancel();
-    _chatWarmSubscription = watchConversationsWithCache(
-      repository: ref.read(chatRepositoryProvider),
-      requesterUid: uid,
-    ).listen((_) {});
-  }
-
-  @override
-  void dispose() {
-    _chatWarmSubscription?.cancel();
-    super.dispose();
   }
 
   void _syncTabFromRoute() {
@@ -107,7 +83,6 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncTabFromRoute();
       ref.read(workerProfileByCurrentUserProvider.future);
-      _warmChatListForCurrentUser();
       // Warm worker discovery deck from live job_postings on home open.
       final workerFeed = ref.read(
         swipeFeedControllerProvider(SwipeDiscoveryMode.workerJobs).notifier,
@@ -122,7 +97,10 @@ class _WorkerHomePageState extends ConsumerState<WorkerHomePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncTabFromRoute();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncTabFromRoute();
+    });
   }
 
   final List<Widget> _pages = const [

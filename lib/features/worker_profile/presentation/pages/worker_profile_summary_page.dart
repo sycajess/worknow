@@ -25,6 +25,7 @@ import '../utils/worker_profile_document_display.dart';
 import '../theme/worker_profile_summary_theme.dart';
 import '../widgets/profile_avatar_editor.dart';
 import '../widgets/worker_profile_banani_showcase.dart';
+import '../widgets/worker_profile_video_poster_backfill_host.dart';
 import '../widgets/worker_profile_quick_edit_sheet.dart';
 import '../widgets/worker_profile_settings_sheet.dart';
 import 'worker_profile_form_page.dart';
@@ -145,7 +146,10 @@ class _WorkerProfileBody extends ConsumerWidget {
       slivers: [
         _HeroSliver(profile: profile),
         SliverToBoxAdapter(
-          child: WorkerProfileBananiShowcase(profile: profile),
+          child: WorkerProfileVideoPosterBackfillHost(
+            profile: profile,
+            child: WorkerProfileBananiShowcase(profile: profile),
+          ),
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),

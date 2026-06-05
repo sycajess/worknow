@@ -1,0 +1,20 @@
+{
+  "flow": {
+    "name": "WorkNow Website",
+    "url": "https://app.banani.co/flow/4H42LxvEOIVr",
+    "id": "4H42LxvEOIVr"
+  },
+  "screenCount": 2,
+  "screens": [
+    {
+      "file": "WorkNowLanding.jsx",
+      "name": "WorkNow Landing Page",
+      "id": "4H42LxvEOIVr/screens/WorkNowLanding.jsx"
+    },
+    {
+      "file": "AdminDashboard.jsx",
+      "name": "Admin Dashboard Overview",
+      "id": "4H42LxvEOIVr/screens/AdminDashboard.jsx"
+    }
+  ]
+}

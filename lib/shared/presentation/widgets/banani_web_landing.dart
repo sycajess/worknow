@@ -42,22 +42,37 @@ class BananiWebLanding extends StatelessWidget {
             ),
           ),
           SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-                  child: isCompactWide
-                      ? _CompactWideLayout(
-                          onSignUp: onSignUp,
-                          onLogin: onLogin,
-                        )
-                      : _SplitLayout(
-                          onSignUp: onSignUp,
-                          onLogin: onLogin,
+            child: LayoutBuilder(
+              builder: (context, viewport) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: viewport.maxHeight),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1120),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 24,
+                            ),
+                            child: isCompactWide
+                                ? _CompactWideLayout(
+                                    onSignUp: onSignUp,
+                                    onLogin: onLogin,
+                                  )
+                                : _SplitLayout(
+                                    onSignUp: onSignUp,
+                                    onLogin: onLogin,
+                                  ),
+                          ),
                         ),
-                ),
-              ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -107,18 +122,17 @@ class _CompactWideLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          const _HeroColumn(compact: true),
-          const SizedBox(height: 32),
-          _AuthColumn(
-            onSignUp: onSignUp,
-            onLogin: onLogin,
-            maxButtonWidth: 400,
-          ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _HeroColumn(compact: true),
+        const SizedBox(height: 32),
+        _AuthColumn(
+          onSignUp: onSignUp,
+          onLogin: onLogin,
+          maxButtonWidth: 400,
+        ),
+      ],
     );
   }
 }
@@ -163,32 +177,40 @@ class _HeroColumn extends StatelessWidget {
         SizedBox(height: compact ? 20 : 28),
         SizedBox(
           width: cardWidth,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.bottomCenter,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [
-                    BoxShadow(
-                      color: WorkNowBananiPalette.primary.withValues(alpha: 0.22),
-                      blurRadius: 40,
-                      spreadRadius: 4,
+          child: AspectRatio(
+            aspectRatio: 3 / 4,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(32),
+                      boxShadow: [
+                        BoxShadow(
+                          color: WorkNowBananiPalette.primary.withValues(alpha: 0.22),
+                          blurRadius: 40,
+                          spreadRadius: 4,
+                        ),
+                        BoxShadow(
+                          color: WorkNowBananiPalette.primary.withValues(alpha: 0.12),
+                          blurRadius: 32,
+                        ),
+                      ],
                     ),
-                    BoxShadow(
-                      color: WorkNowBananiPalette.primary.withValues(alpha: 0.12),
-                      blurRadius: 32,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(32),
+                      child: const BananiLandingSwipeCard(),
                     ),
-                  ],
+                  ),
                 ),
-                child: const BananiLandingSwipeCard(),
-              ),
-              const Positioned(
-                bottom: -20,
-                child: BananiLandingActionButtons(),
-              ),
-            ],
+                const Positioned(
+                  bottom: -20,
+                  child: BananiLandingActionButtons(),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 36),
@@ -288,9 +310,20 @@ class _WebWaveHeader extends StatelessWidget {
         ),
         Align(
           alignment: Alignment.bottomCenter,
-          child: CustomPaint(
-            size: const Size(double.infinity, 56),
-            painter: _WebWavePainter(color: WorkNowBananiPalette.background),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth.isFinite && constraints.maxWidth > 0
+                  ? constraints.maxWidth
+                  : MediaQuery.sizeOf(context).width;
+              return SizedBox(
+                width: width,
+                height: 56,
+                child: CustomPaint(
+                  size: Size(width, 56),
+                  painter: _WebWavePainter(color: WorkNowBananiPalette.background),
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -305,6 +338,12 @@ class _WebWavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 ||
+        size.height <= 0 ||
+        !size.width.isFinite ||
+        !size.height.isFinite) {
+      return;
+    }
     final path = Path()
       ..moveTo(0, size.height * 0.55)
       ..cubicTo(

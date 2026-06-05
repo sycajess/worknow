@@ -62,6 +62,16 @@ class ShiftLog {
     required this.startedAt,
     required this.updatedAt,
     this.completedAt,
+    this.jobTitle = '',
+    this.companyName = '',
+    this.scheduleLabel = '',
+    this.jobLocation = '',
+    this.shiftNotes = '',
+    this.attachmentUrl,
+    this.attachmentName,
+    this.shiftStartAt,
+    this.shiftEndAt,
+    this.payRateLabel = '',
   });
 
   final String id;
@@ -79,4 +89,14 @@ class ShiftLog {
   final DateTime startedAt;
   final DateTime? completedAt;
   final DateTime updatedAt;
+  final String jobTitle;
+  final String companyName;
+  final String scheduleLabel;
+  final String jobLocation;
+  final String shiftNotes;
+  final String? attachmentUrl;
+  final String? attachmentName;
+  final DateTime? shiftStartAt;
+  final DateTime? shiftEndAt;
+  final String payRateLabel;
 }

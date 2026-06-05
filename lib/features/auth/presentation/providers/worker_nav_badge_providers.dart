@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../chat/data/chat_conversations_watch.dart';
 import '../../../chat/domain/chat_conversation_unread.dart';
 import '../../../chat/domain/models/chat_conversation.dart';
 import '../../../chat/presentation/providers/chat_providers.dart';
@@ -16,18 +15,6 @@ final workerNavSeenRevisionProvider = StateProvider<int>((ref) => 0);
 void _bumpWorkerNavSeenRevision(WidgetRef ref) {
   ref.read(workerNavSeenRevisionProvider.notifier).state++;
 }
-
-final workerChatConversationsProvider =
-    StreamProvider.autoDispose<List<ChatConversation>>((ref) {
-  final user = ref.watch(authStateChangesProvider).valueOrNull;
-  if (user == null) {
-    return Stream<List<ChatConversation>>.value(const []);
-  }
-  return watchConversationsWithCache(
-    repository: ref.watch(chatRepositoryProvider),
-    requesterUid: user.uid,
-  );
-});
 
 int workerIncomingLikesBadgeCount({
   required List<WorkerSwipeLikeEntry> likes,
@@ -81,7 +68,7 @@ final workerChatNavBadgeCountProvider = Provider<int>((ref) {
   final uid = ref.watch(authStateChangesProvider).valueOrNull?.uid;
   if (uid == null) return 0;
   final conversations =
-      ref.watch(workerChatConversationsProvider).valueOrNull ??
+      ref.watch(chatConversationsProvider).valueOrNull ??
       const <ChatConversation>[];
   return workerChatNavBadgeCount(
     conversations: conversations,
@@ -131,7 +118,7 @@ void markWorkerChatTabSeen(WidgetRef ref) {
   final uid = ref.read(authRepositoryProvider).getCurrentUser()?.uid;
   if (uid == null) return;
   final conversations =
-      ref.read(workerChatConversationsProvider).valueOrNull ??
+      ref.read(chatConversationsProvider).valueOrNull ??
       const <ChatConversation>[];
   final latest = conversations
       .map((c) => c.lastMessageAt ?? c.updatedAt)

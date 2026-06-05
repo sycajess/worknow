@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/notification_providers.dart';
 import 'notification_bell_button.dart';
 
 /// Optional top-right notification bell over home tab content.
@@ -16,7 +17,12 @@ class HomeNotificationBellOverlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!showBell) return child;
+    if (showBell) {
+      // Warm the notification stream as soon as the bell is visible.
+      ref.watch(userInAppNotificationsProvider);
+    } else {
+      return child;
+    }
 
     final top = MediaQuery.paddingOf(context).top;
     return Stack(

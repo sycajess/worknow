@@ -11,6 +11,8 @@ import '../../../../core/ui/banani_responsive.dart';
 import '../../../../core/ui/responsive_content.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../controllers/swipe_decision_persistence.dart';
+import '../../../worker_profile/presentation/providers/worker_profile_providers.dart';
+import '../models/mutual_match_celebration_hints.dart';
 import '../models/swipe_discovery_mode.dart';
 import '../models/swipe_feed_state.dart';
 import '../models/swipe_profile_card_item.dart';
@@ -37,6 +39,8 @@ class _WorkerJobSwipePageState extends ConsumerState<WorkerJobSwipePage> {
       'No jobs found right now. New listings appear here automatically.';
   static const _noJobsWithFiltersMessage =
       'No jobs match your filters right now. Clear filters to see more.';
+
+  static const _pullToRefreshHint = 'Pull down to refresh';
 
   void _showSnack(String message) {
     if (!mounted) return;
@@ -96,8 +100,14 @@ class _WorkerJobSwipePageState extends ConsumerState<WorkerJobSwipePage> {
       );
     }
     if (feedState.cards.isEmpty) {
-      return AppEmptyState(
-        message: _workerFeedEmptyMessage(),
+      return SwipeFeedPullRefresh(
+        enabled: true,
+        expandChild: true,
+        onRefresh: _retryFeed,
+        child: AppEmptyState(
+          message: _workerFeedEmptyMessage(),
+          secondaryMessage: _pullToRefreshHint,
+        ),
       );
     }
     return SwipeFeedPullRefresh(
@@ -212,12 +222,21 @@ class _WorkerJobSwipePageState extends ConsumerState<WorkerJobSwipePage> {
         jobId: card.id,
       );
       if (decision == SwipeDecision.like) {
+        final workerProfile =
+            ref.read(workerProfileByCurrentUserProvider).valueOrNull;
         await handleMutualMatchAfterLike(
           ref: ref,
           isWorker: true,
           workerUid: authUser.uid,
           employerUid: employerUid,
           jobId: card.id,
+          hints: MutualMatchCelebrationHints(
+            workerName: workerProfile?.displayName,
+            workerPhotoUrl: workerProfile?.photoUrl,
+            companyName: card.companyName ?? card.title,
+            companyLogoUrl: card.companyLogoUrl ?? card.imageUrl,
+            jobTitle: card.title,
+          ),
         );
       }
     } catch (error) {

@@ -17,6 +17,7 @@ import '../core/ui/banani_responsive.dart';
 import '../core/session/user_session_coordinator_provider.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
 import '../features/chat/presentation/providers/chat_providers.dart';
+import '../features/notifications/presentation/providers/notification_providers.dart';
 
 class WorkNowApp extends ConsumerStatefulWidget {
   const WorkNowApp({super.key});
@@ -81,6 +82,9 @@ class _WorkNowAppState extends ConsumerState<WorkNowApp> {
     ref.watch(userSessionCoordinatorProvider);
     ref.watch(pushNotificationRealtimeSyncProvider);
     ref.watch(chatPresenceHeartbeatProvider);
+    if (ref.watch(authStateChangesProvider).valueOrNull != null) {
+      ref.watch(userInAppNotificationsProvider);
+    }
     return MaterialApp.router(
       title: 'WorkNow',
       debugShowCheckedModeBanner: false,

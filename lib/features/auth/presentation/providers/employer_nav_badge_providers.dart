@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../chat/data/chat_conversations_watch.dart';
+import '../../../chat/domain/chat_conversation_unread.dart';
 import '../../../chat/domain/models/chat_conversation.dart';
 import '../../../chat/presentation/providers/chat_providers.dart';
 import '../../../contracts_payroll/domain/models/shift_log.dart';
@@ -9,25 +9,12 @@ import '../../../swipe/domain/models/employer_incoming_worker_like_entry.dart';
 import '../../../swipe/presentation/providers/employer_likes_providers.dart';
 import '../../../../core/nav/employer_nav_seen_store.dart';
 import 'auth_providers.dart';
-import 'worker_nav_badge_providers.dart';
 
 final employerNavSeenRevisionProvider = StateProvider<int>((ref) => 0);
 
 void _bumpEmployerNavSeenRevision(WidgetRef ref) {
   ref.read(employerNavSeenRevisionProvider.notifier).state++;
 }
-
-final employerChatConversationsProvider =
-    StreamProvider.autoDispose<List<ChatConversation>>((ref) {
-  final user = ref.watch(authStateChangesProvider).valueOrNull;
-  if (user == null) {
-    return Stream<List<ChatConversation>>.value(const []);
-  }
-  return watchConversationsWithCache(
-    repository: ref.watch(chatRepositoryProvider),
-    requesterUid: user.uid,
-  );
-});
 
 int employerIncomingWorkerLikesBadgeCount({
   required List<EmployerIncomingWorkerLikeEntry> likes,
@@ -39,6 +26,29 @@ int employerIncomingWorkerLikesBadgeCount({
     final at = entry.timestamp;
     if (at == null) return false;
     return at.isAfter(seenAt);
+  }).length;
+}
+
+int employerChatNavBadgeCount({
+  required List<ChatConversation> conversations,
+  required String uid,
+  required DateTime? tabSeenAt,
+}) {
+  return ChatConversationUnread.countChatTabBadge(
+    conversations: conversations,
+    currentUid: uid,
+    tabSeenAt: tabSeenAt,
+  );
+}
+
+int employerShiftsNavBadgeCount({
+  required List<ShiftLog> shifts,
+  required DateTime? tabSeenAt,
+}) {
+  return shifts.where((shift) {
+    if (shift.shiftStatus != ShiftWorkStatus.completed) return false;
+    final at = shift.completedAt ?? shift.updatedAt;
+    return tabSeenAt == null || at.isAfter(tabSeenAt);
   }).length;
 }
 
@@ -61,11 +71,12 @@ final employerChatNavBadgeCountProvider = Provider<int>((ref) {
   final uid = ref.watch(authStateChangesProvider).valueOrNull?.uid;
   if (uid == null) return 0;
   final conversations =
-      ref.watch(employerChatConversationsProvider).valueOrNull ??
+      ref.watch(chatConversationsProvider).valueOrNull ??
       const <ChatConversation>[];
-  return workerChatNavBadgeCount(
+  return ChatConversationUnread.countChatTabBadge(
     conversations: conversations,
-    uid: uid,
+    currentUid: uid,
+    tabSeenAt: EmployerNavSeenStore.instance.chatTabSeenAt(uid),
   );
 });
 
@@ -76,7 +87,7 @@ final employerShiftsNavBadgeCountProvider = Provider<int>((ref) {
   if (uid == null) return 0;
   final shifts =
       ref.watch(employerShiftLogsProvider).valueOrNull ?? const <ShiftLog>[];
-  return workerWorkNavBadgeCount(
+  return employerShiftsNavBadgeCount(
     shifts: shifts,
     tabSeenAt: EmployerNavSeenStore.instance.shiftsTabSeenAt(uid),
   );
@@ -110,7 +121,7 @@ void markEmployerChatTabSeen(WidgetRef ref) {
   final uid = ref.read(authRepositoryProvider).getCurrentUser()?.uid;
   if (uid == null) return;
   final conversations =
-      ref.read(employerChatConversationsProvider).valueOrNull ??
+      ref.read(chatConversationsProvider).valueOrNull ??
       const <ChatConversation>[];
   final latest = conversations
       .map((c) => c.lastMessageAt ?? c.updatedAt)
@@ -128,8 +139,8 @@ void markEmployerShiftsTabSeen(WidgetRef ref) {
   final shifts =
       ref.read(employerShiftLogsProvider).valueOrNull ?? const <ShiftLog>[];
   final latest = shifts
-      .where((s) => s.shiftStatus == ShiftWorkStatus.started)
-      .map((s) => s.updatedAt)
+      .where((shift) => shift.shiftStatus == ShiftWorkStatus.completed)
+      .map((shift) => shift.completedAt ?? shift.updatedAt)
       .fold<DateTime?>(
         null,
         (prev, next) => prev == null || next.isAfter(prev) ? next : prev,

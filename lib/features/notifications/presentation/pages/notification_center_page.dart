@@ -12,6 +12,7 @@ import '../../../auth/domain/models/app_user_role.dart';
 import '../../../auth/presentation/pages/employer_home_page.dart';
 import '../../../auth/presentation/pages/worker_home_page.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../data/in_app_notifications_list_cache.dart';
 import '../../domain/models/in_app_notification.dart';
 import '../providers/notification_providers.dart';
 import '../utils/notification_deep_link_handler.dart';
@@ -25,10 +26,13 @@ class NotificationCenterPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(userInAppNotificationsProvider);
-    final unreadCountAsync = ref.watch(unreadInAppNotificationCountProvider);
+    final unreadCount = ref.watch(unreadInAppNotificationCountProvider);
     final user = ref.watch(authRepositoryProvider).getCurrentUser();
-
-    final unreadCount = unreadCountAsync.valueOrNull ?? 0;
+    final cached = user == null
+        ? null
+        : InAppNotificationsListCache.instance.get(user.uid);
+    final items = async.valueOrNull ?? cached ?? const <InAppNotification>[];
+    final isInitialLoad = async.isLoading && items.isEmpty;
 
     return Scaffold(
       backgroundColor: BananiTabPalette.background,
@@ -47,77 +51,59 @@ class NotificationCenterPage extends ConsumerWidget {
                   },
           ),
           Expanded(
-            child: async.when(
-              data: (items) {
-                if (items.isEmpty) {
-                  return const _NotificationsEmptyState();
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final n = items[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _NotificationCard(
-                        notification: n,
-                        onTap: () => _onNotificationTap(context, ref, n),
-                      ),
-                    );
-                  },
-                );
-              },
-              loading: () => const Center(
-                child: CircularProgressIndicator(
-                  color: BananiTabPalette.primary,
-                  strokeWidth: 2.5,
-                ),
-              ),
-              error: (e, stackTrace) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.cloud_off_rounded,
-                        size: 40,
-                        color: BananiTabPalette.textMuted.withValues(alpha: 0.7),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        userSafeErrorMessage(
-                          fallbackMessage:
-                              'Unable to load notifications right now.',
-                          context: 'notification_center_load',
-                          error: e,
-                          stackTrace: stackTrace,
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: BananiTabPalette.textMuted,
-                          fontSize: 13,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () => ref.invalidate(
-                          userInAppNotificationsProvider,
-                        ),
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Try again'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: BananiTabPalette.primary,
-                          foregroundColor: BananiSwipeHireTheme.goldForeground,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            child: isInitialLoad
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: BananiTabPalette.primary,
+                      strokeWidth: 2.5,
+                    ),
+                  )
+                : async.hasError && items.isEmpty
+                    ? _NotificationsErrorState(
+                        error: async.error!,
+                        stackTrace: async.stackTrace,
+                        onRetry: () {
+                          if (user != null) {
+                            InAppNotificationsListCache.instance
+                                .clearForUser(user.uid);
+                          }
+                          ref.invalidate(userInAppNotificationsProvider);
+                        },
+                      )
+                    : items.isEmpty
+                        ? const _NotificationsEmptyState()
+                        : Stack(
+                            children: [
+                              ListView.builder(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                                physics: const BouncingScrollPhysics(),
+                                itemCount: items.length,
+                                itemBuilder: (context, index) {
+                                  final n = items[index];
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: _NotificationCard(
+                                      notification: n,
+                                      onTap: () =>
+                                          _onNotificationTap(context, ref, n),
+                                    ),
+                                  );
+                                },
+                              ),
+                              if (async.isLoading && items.isNotEmpty)
+                                const Positioned(
+                                  top: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: LinearProgressIndicator(
+                                    minHeight: 2,
+                                    color: BananiTabPalette.primary,
+                                    backgroundColor: Colors.transparent,
+                                  ),
+                                ),
+                            ],
+                          ),
           ),
         ],
       ),
@@ -518,6 +504,62 @@ class _NotificationsEmptyState extends StatelessWidget {
                 color: BananiTabPalette.textMuted.withValues(alpha: 0.9),
                 fontSize: 13,
                 height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationsErrorState extends StatelessWidget {
+  const _NotificationsErrorState({
+    required this.error,
+    required this.stackTrace,
+    required this.onRetry,
+  });
+
+  final Object error;
+  final StackTrace? stackTrace;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off_rounded,
+              size: 40,
+              color: BananiTabPalette.textMuted.withValues(alpha: 0.7),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              userSafeErrorMessage(
+                fallbackMessage: 'Unable to load notifications right now.',
+                context: 'notification_center_load',
+                error: error,
+                stackTrace: stackTrace,
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: BananiTabPalette.textMuted,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Try again'),
+              style: FilledButton.styleFrom(
+                backgroundColor: BananiTabPalette.primary,
+                foregroundColor: BananiSwipeHireTheme.goldForeground,
               ),
             ),
           ],

@@ -15,7 +15,9 @@
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
 
-# Flutter references Play Core for optional deferred components; app does not bundle it.
+# Agora RTC (video calls).
+-keep class io.agora.** { *; }
+-dontwarn io.agora.**
 -dontwarn com.google.android.play.core.**
 -dontwarn com.google.android.play.core.splitcompat.SplitCompatApplication
 -dontwarn com.google.android.play.core.splitinstall.SplitInstallException

@@ -24,6 +24,7 @@ class EmployerMessagesPage extends StatelessWidget {
           'When you and a worker both swipe right on each other in Talent, '
           'your conversation will show up here.',
       splitMatchesAndMessages: true,
+      isEmployerView: true,
     );
   }
 }

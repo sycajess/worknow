@@ -137,8 +137,15 @@ async function resolveProfileLabel(db: Firestore, uid: string): Promise<string> 
 
   const workerSnap = await db.collection("worker_profiles").doc(id).get();
   if (workerSnap.exists) {
-    const name = trimmed(workerSnap.data()?.displayName as string | undefined);
-    if (name) return name;
+    const data = workerSnap.data() ?? {};
+    const legacyName = trimmed(data.displayName as string | undefined) ||
+      trimmed(data.name as string | undefined);
+    if (legacyName) return legacyName;
+    const first = trimmed(data.firstName as string | undefined);
+    const middle = trimmed(data.middleName as string | undefined);
+    const last = trimmed(data.lastName as string | undefined);
+    const combined = [first, middle, last].filter(Boolean).join(" ").trim();
+    if (combined) return combined;
   }
 
   const employerSnap = await db.collection("employer_profiles").doc(id).get();
@@ -203,8 +210,6 @@ function buildHumanCopyFallback(data: NotificationEventPayload): {title: string;
     return {title: "Interview rescheduled", body: "Your interview or shift time was updated."};
   case "schedule_appointment_canceled":
     return {title: "Interview canceled", body: "An interview or shift was canceled."};
-  case "rating_review_reminder":
-    return {title: "Rate your experience", body: "Your shift is complete. Leave a quick 1-5 star rating."};
   case "video_call_incoming":
     return {title: "Incoming video call", body: "You have an incoming interview call."};
   case "video_call_missed":
@@ -222,9 +227,22 @@ function buildHumanCopyFallback(data: NotificationEventPayload): {title: string;
   case "contract_needs_revision":
     return {title: "Contract needs revision", body: "Worker requested clarification or revisions in chat."};
   case "shift_completed":
-    return {title: "Shift completed", body: "A shift was marked as completed and moved to payroll."};
+    return {
+      title: "Shift complete",
+      body: "Your scheduled shift has ended. Open Work to review pay and rate your experience.",
+    };
+  case "rating_upcoming_reminder":
+    return {
+      title: "Rating opens after your shift",
+      body: "When your shift ends, you can leave a quick rating from the Work tab.",
+    };
+  case "rating_review_reminder":
+    return {
+      title: "Rate your shift",
+      body: "How did this shift go? Leave a 1–5 star rating when you have a moment.",
+    };
   case "payment_received":
-    return {title: "Payment received", body: "Payment for a completed shift has been marked as paid."};
+    return {title: "Payment received", body: "Funds for a completed shift have been marked as paid."};
   default:
     return {title: "WorkNow update", body: "You have a new notification."};
   }
@@ -286,6 +304,30 @@ export async function buildHumanCopy(
       displayPayload: {...payload, actorDisplayName: senderName},
     };
   }
+  case "shift_completed":
+    return {
+      title: "Shift complete",
+      body: "Your scheduled shift has ended. Open Work to review pay and rate your experience.",
+      displayPayload: payload,
+    };
+  case "rating_upcoming_reminder":
+    return {
+      title: "Rating opens after your shift",
+      body: "When your shift ends, you can leave a quick rating from the Work tab.",
+      displayPayload: payload,
+    };
+  case "rating_review_reminder":
+    return {
+      title: "Rate your shift",
+      body: "How did this shift go? Leave a 1–5 star rating when you have a moment.",
+      displayPayload: payload,
+    };
+  case "payment_received":
+    return {
+      title: "Payment received",
+      body: "Funds for a completed shift have been marked as paid.",
+      displayPayload: payload,
+    };
   default: {
     const fallback = buildHumanCopyFallback(data);
     return {

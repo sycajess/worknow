@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,8 +11,10 @@ import '../../../../core/ui/plain_tab_title.dart';
 import '../../../../shared/presentation/widgets/banani_app_shell.dart';
 import '../../../../core/ui/app_async_state.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../swipe/domain/match_id_utils.dart';
+import '../../../swipe/presentation/utils/mutual_match_chat_unlock_handler.dart';
 import '../../data/chat_conversations_list_cache.dart';
-import '../../data/chat_conversations_watch.dart';
+import '../../data/watch_conversations_for_user.dart';
 import '../../data/services/chat_participant_avatar_resolver.dart';
 import '../../data/services/chat_participant_display_name_resolver.dart';
 import '../widgets/chat_participant_avatar.dart';
@@ -33,6 +36,7 @@ class ChatListPage extends ConsumerStatefulWidget {
     required this.subheading,
     required this.emptyStateBody,
     this.splitMatchesAndMessages = false,
+    this.isEmployerView = false,
     super.key,
   });
 
@@ -45,6 +49,9 @@ class ChatListPage extends ConsumerStatefulWidget {
   /// When true, new matches (no messages yet) appear above ongoing conversations.
   final bool splitMatchesAndMessages;
 
+  /// Used when repairing conversations from match docs on first load.
+  final bool isEmployerView;
+
   @override
   ConsumerState<ChatListPage> createState() => _ChatListPageState();
 }
@@ -52,169 +59,260 @@ class ChatListPage extends ConsumerStatefulWidget {
 class _ChatListPageState extends ConsumerState<ChatListPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String? _boundListUid;
-  Stream<List<ChatConversation>>? _conversationsStream;
+  var _repairAttempted = false;
+  var _repairRetryCount = 0;
+  Timer? _repairRetryTimer;
+  var _serverRefreshAttempted = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _bindConversationsStream());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_repairConversationsFromMatches());
+    });
   }
 
   @override
   void dispose() {
+    _repairRetryTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _bindConversationsStream() {
+  Future<void> _forceServerConversationRefresh(String uid) async {
+    if (_serverRefreshAttempted || uid.isEmpty) return;
+    _serverRefreshAttempted = true;
+    try {
+      final conversations = await fetchConversationsForUserMerged(
+        firestore: ref.read(firebaseFirestoreProvider),
+        requesterUid: uid,
+        preferCache: false,
+      );
+      ChatConversationsListCache.instance.put(uid, conversations);
+      refreshChatListsAfterMatch(ref);
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _repairConversationsFromMatches() async {
+    if (_repairAttempted) return;
+    _repairAttempted = true;
+
     final authUser = ref.read(authRepositoryProvider).getCurrentUser();
     if (authUser == null || !mounted) return;
-    final refreshGeneration = ref.read(chatConversationsRefreshSignalProvider);
-    final bindKey = '${authUser.uid}|$refreshGeneration';
-    if (_boundListUid == bindKey && _conversationsStream != null) return;
 
-    _boundListUid = bindKey;
-    _conversationsStream = watchConversationsWithCache(
-      repository: ref.read(chatRepositoryProvider),
-      requesterUid: authUser.uid,
-    ).map((conversations) {
-      if (conversations.isNotEmpty) {
-        unawaited(_prefetchDisplayNames(conversations, authUser.uid));
-      }
-      return conversations;
+    final firestore = ref.read(firebaseFirestoreProvider);
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> matchDocs;
+    try {
+      matchDocs = (await firestore
+              .collection('matches')
+              .where('participantUids', arrayContains: authUser.uid)
+              .limit(80)
+              .get())
+          .docs;
+    } on FirebaseException {
+      return;
+    }
+
+    final existingConversationIds = {
+      for (final conversation in ref.read(chatConversationsProvider).valueOrNull ??
+          ChatConversationsListCache.instance.get(authUser.uid) ??
+          const <ChatConversation>[])
+        conversation.id.trim(),
+    };
+
+    var repairedAny = false;
+    for (final doc in matchDocs) {
+      if (!mounted) return;
+      final matchId = doc.id.trim();
+      if (matchId.isEmpty) continue;
+      final conversationId =
+          MatchIdUtils.conversationDocumentIdFromMatchId(matchId);
+      if (existingConversationIds.contains(conversationId)) continue;
+      repairedAny = true;
+      await ensureChatUnlockedForMatchDoc(
+        ref: ref,
+        matchId: matchId,
+        currentUid: authUser.uid,
+        refreshLists: false,
+      );
+    }
+    if (repairedAny && mounted) {
+      refreshAfterMatchRealtime(ref);
+    }
+  }
+
+  Future<void> _repairConversationsFromMatchesRetry() async {
+    final authUser = ref.read(authRepositoryProvider).getCurrentUser();
+    if (authUser == null || !mounted) return;
+    final firestore = ref.read(firebaseFirestoreProvider);
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> matchDocs;
+    try {
+      matchDocs = (await firestore
+              .collection('matches')
+              .where('participantUids', arrayContains: authUser.uid)
+              .limit(80)
+              .get())
+          .docs;
+    } on FirebaseException {
+      return;
+    }
+
+    final existingConversationIds = {
+      for (final conversation in ref.read(chatConversationsProvider).valueOrNull ??
+          ChatConversationsListCache.instance.get(authUser.uid) ??
+          const <ChatConversation>[])
+        conversation.id.trim(),
+    };
+
+    var repairedAny = false;
+    for (final doc in matchDocs) {
+      if (!mounted) return;
+      final matchId = doc.id.trim();
+      if (matchId.isEmpty) continue;
+      final conversationId =
+          MatchIdUtils.conversationDocumentIdFromMatchId(matchId);
+      if (existingConversationIds.contains(conversationId)) continue;
+      repairedAny = true;
+      await ensureChatUnlockedForMatchDoc(
+        ref: ref,
+        matchId: matchId,
+        currentUid: authUser.uid,
+        refreshLists: false,
+      );
+    }
+    if (repairedAny && mounted) {
+      refreshAfterMatchRealtime(ref);
+    }
+  }
+
+  void _scheduleRepairRetryIfNeeded({required bool showEmpty}) {
+    if (!showEmpty || _repairRetryCount >= 5) return;
+    if (_repairRetryTimer?.isActive ?? false) return;
+    _repairRetryTimer = Timer(const Duration(milliseconds: 900), () async {
+      if (!mounted) return;
+      _repairRetryCount += 1;
+      _serverRefreshAttempted = false;
+      await _repairConversationsFromMatchesRetry();
+      if (!mounted) return;
+      refreshAfterMatchRealtime(ref);
+      setState(() {});
     });
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(chatConversationsRefreshSignalProvider);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _bindConversationsStream();
-    });
-
-    final authUser = ref.read(authRepositoryProvider).getCurrentUser();
+    final authUser = ref.watch(authStateChangesProvider).valueOrNull;
     if (authUser == null) {
       return const Scaffold(
         body: AppEmptyState(message: 'Sign in to view chats.'),
       );
     }
 
-    _bindConversationsStream();
-    final conversationsStream = _conversationsStream;
-    if (conversationsStream == null) {
-      return Scaffold(
-        backgroundColor: AppTheme.background,
-        body: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _ChatHeader(
+    final conversationsAsync = ref.watch(chatConversationsProvider);
+    final cachedConversations =
+        ChatConversationsListCache.instance.get(authUser.uid) ??
+        const <ChatConversation>[];
+    final conversations =
+        conversationsAsync.valueOrNull ?? cachedConversations;
+    final showLoading =
+        conversationsAsync.isLoading && conversations.isEmpty;
+    final showEmpty = conversations.isEmpty &&
+        (!conversationsAsync.hasError ||
+            (conversationsAsync.error != null &&
+                isFirestorePermissionDenied(conversationsAsync.error!)));
+
+    if (showEmpty) {
+      _scheduleRepairRetryIfNeeded(showEmpty: true);
+      unawaited(_forceServerConversationRefresh(authUser.uid));
+    }
+
+    if (conversations.isNotEmpty) {
+      unawaited(_prefetchDisplayNames(conversations, authUser.uid));
+    }
+
+    final filtered = _searchQuery.isEmpty
+        ? conversations
+        : conversations
+              .where(
+                (c) => _resolvedDisplayName(ref, c, authUser.uid)
+                    .toLowerCase()
+                    .contains(_searchQuery.toLowerCase()),
+              )
+              .toList();
+
+    return Scaffold(
+      backgroundColor: BananiTabPalette.background,
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: _ChatHeader(
+              accentColor: widget.accentColor,
+              gradientColors: widget.gradientColors,
+              heading: widget.heading,
+              subheading: widget.subheading,
+              unreadCount: _totalUnread(conversations, authUser.uid),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _SearchBar(
+                controller: _searchController,
+                onChanged: (v) => setState(() => _searchQuery = v),
                 accentColor: widget.accentColor,
-                gradientColors: widget.gradientColors,
-                heading: widget.heading,
-                subheading: widget.subheading,
-                unreadCount: 0,
               ),
             ),
+          ),
+          if (showLoading) ...[
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+          ] else if (conversationsAsync.hasError && conversations.isEmpty) ...[
+            SliverToBoxAdapter(
+              child: AppErrorState(
+                message:
+                    'Could not load conversations. Pull to refresh or try again.',
+                onRetry: () {
+                  refreshAfterMatchRealtime(ref);
+                },
+              ),
+            ),
+          ] else if (showEmpty) ...[
             SliverToBoxAdapter(
               child: _EmptyChatsPlaceholder(
                 accentColor: widget.accentColor,
                 body: widget.emptyStateBody,
               ),
             ),
-          ],
-        ),
-      );
-    }
-
-    final cachedConversations =
-        ChatConversationsListCache.instance.get(authUser.uid) ??
-        const <ChatConversation>[];
-
-    return Scaffold(
-      backgroundColor: BananiTabPalette.background,
-      body: StreamBuilder<List<ChatConversation>>(
-        stream: conversationsStream,
-        initialData: cachedConversations,
-        builder: (context, snapshot) {
-          final conversations = snapshot.data ?? cachedConversations;
-          final showEmpty = conversations.isEmpty &&
-              (!snapshot.hasError ||
-                  (snapshot.error != null &&
-                      isFirestorePermissionDenied(snapshot.error!)));
-          final filtered = _searchQuery.isEmpty
-              ? conversations
-              : conversations
-                    .where(
-                      (c) => _resolvedDisplayName(ref, c, authUser.uid)
-                          .toLowerCase()
-                          .contains(_searchQuery.toLowerCase()),
-                    )
-                    .toList();
-
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _ChatHeader(
-                  accentColor: widget.accentColor,
-                  gradientColors: widget.gradientColors,
-                  heading: widget.heading,
-                  subheading: widget.subheading,
-                  unreadCount: _totalUnread(conversations, authUser.uid),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _SearchBar(
-                    controller: _searchController,
-                    onChanged: (v) => setState(() => _searchQuery = v),
-                    accentColor: widget.accentColor,
-                  ),
-                ),
-              ),
-              if (snapshot.hasError) ...[
-                SliverToBoxAdapter(
-                  child: AppErrorState(
-                    message:
-                        'Could not load conversations. Pull to refresh or try again.',
-                    onRetry: () => setState(() {}),
-                  ),
-                ),
-              ] else if (showEmpty) ...[
-                SliverToBoxAdapter(
-                  child: _EmptyChatsPlaceholder(
-                    accentColor: widget.accentColor,
-                    body: widget.emptyStateBody,
-                  ),
-                ),
-              ] else if (_searchQuery.isNotEmpty && filtered.isEmpty) ...[
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(
-                      child: Text(
-                        'No conversations match your search.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
+          ] else if (_searchQuery.isNotEmpty && filtered.isEmpty) ...[
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(
+                  child: Text(
+                    'No conversations match your search.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppTheme.textSecondary,
                     ),
                   ),
                 ),
-              ] else ...[
-                ..._conversationListSlivers(
-                  filtered: filtered,
-                  currentUid: authUser.uid,
-                ),
-              ],
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
-            ],
-          );
-        },
+              ),
+            ),
+          ] else ...[
+            ..._conversationListSlivers(
+              filtered: filtered,
+              currentUid: authUser.uid,
+            ),
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        ],
       ),
     );
   }

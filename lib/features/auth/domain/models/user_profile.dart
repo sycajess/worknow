@@ -1,4 +1,5 @@
 import 'app_user_role.dart';
+import 'legal_acceptance.dart';
 
 class UserProfile {
   const UserProfile({
@@ -7,6 +8,7 @@ class UserProfile {
     required this.role,
     required this.createdAt,
     required this.updatedAt,
+    this.legalAcceptance,
   });
 
   final String uid;
@@ -14,6 +16,7 @@ class UserProfile {
   final AppUserRole role;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final LegalAcceptance? legalAcceptance;
 
   UserProfile copyWith({
     String? uid,
@@ -21,6 +24,7 @@ class UserProfile {
     AppUserRole? role,
     DateTime? createdAt,
     DateTime? updatedAt,
+    LegalAcceptance? legalAcceptance,
   }) {
     return UserProfile(
       uid: uid ?? this.uid,
@@ -28,6 +32,7 @@ class UserProfile {
       role: role ?? this.role,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      legalAcceptance: legalAcceptance ?? this.legalAcceptance,
     );
   }
 }
